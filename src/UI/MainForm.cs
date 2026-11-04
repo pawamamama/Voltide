@@ -498,6 +498,18 @@ namespace Voltide.UI
 
             foreach (DeviceSnapshot s in input)
             {
+                // XInput exposes no serial number: every pad is "XBOX
+                // CONTROLLER", and two pads can differ in state (one wired and
+                // without a gauge, one wireless with a level). Merging them
+                // would hide a real controller, so never collapse an XInput
+                // card. Its duplicate-slot problem is handled by the provider's
+                // ghost filter, not here.
+                if (s.Info != null && s.Info.ProviderName == "XInput")
+                {
+                    result.Add(s);
+                    continue;
+                }
+
                 string key = s.Info.Brand + "|" + s.Info.Model;
                 string loose = LooseKey(s.Info);
 
