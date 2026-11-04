@@ -91,6 +91,29 @@ run 2 after=A05A592CC0C3
 run 3 after=A05A592CC0C3
 ```
 
+## UI 决策合并（9048eca）
+
+已合并 `9048eca`（`Charging=true` 即显示「电池充电中」；只有不充电且
+`ChargingKnown=false` 才显示「充电状态未知」）。但该提交的“无百分比”分支仍要求
+`ChargingKnown=true`，与决策文字「有线无百分比仍是充电中 · 读不到」不一致，
+本分支按文字补了一行：`Percent=null && Charging` → 「充电中 · 读不到」。
+
+反射调用 `CardText.From` 的实测：
+
+```
+pct=93  charging=True known=False -> 电池充电中
+pct=--  charging=True known=False -> 充电中 · 读不到
+```
+
+## 静态检查（无硬件）
+
+- `sn`：单字节 `_sequence` 自增，255 后回绕到 0；handler 要求回复 `data[3]`
+  与本次 sn 完全相等，回绕不引入错配（回绕本身未真机跑到）。
+- 缓存：无线成功 60 s、有线成功 30 s、失败 15 s；`Charging` 状态变化时绕过缓存。
+- 双 provider 认领：仅当恰好一个 XInput 槽活跃时认领 `@xinput:<slot>`；
+  多槽时不认领，保留独立 BLE 卡，XInput 卡正常显示。
+- 文件 745 行（< 800）；无硬编码地址、无调试输出；`ReadOnce` 已拆分到 < 50 行。
+
 ## 未验证项
 
 - 经典 BT / type 0 卡片在拔掉 USB 后的实际显示未在本轮复测（代码路径未改）。
