@@ -159,3 +159,22 @@
   with Windows 10/11 — but the build machine needs the SDK.
 - **Mitigation:** Install any Windows 10/11 SDK, or remove the Bluetooth
   provider and its WinRT references from both scripts.
+
+## KI-11 — AULA and MCHOSE receivers cannot be fully told apart
+
+- **Status:** Unverified
+- **Area:** `src/Providers/AulaProvider.cs`, `src/Providers/MchoseProvider.cs`
+- **Symptom:** A 2.4G receiver is reported as "AULA F87 Pro" even if it belongs
+  to a MCHOSE keyboard (or the other way round).
+- **Cause:** Both brands ship `3554:FA09` receivers with the identical product
+  string `2.4G Wireless Receiver` and the same 0x13/0x4A frame layout. The
+  official AULA driver does not distinguish them either.
+- **Impact:** `AulaProvider` claims a receiver only when the extra
+  `FF04/0002` feature collection (8-byte feature report) is present, and is
+  registered before `MchoseProvider`; `DeviceManager` then drops any later
+  provider that resolves to the same HID path. A MCHOSE receiver that also
+  exposes `FF04` would still be labelled AULA.
+- **Mitigation:** Plug a MCHOSE receiver and compare its interface layout; if it
+  also has `FF04`, look for a device-identifying query (the `0x44` status block
+  answers 14 bytes and is not decoded yet) before trusting the label.
+- **Related:** `docs/logs/2026-11-04-aula-protocol.md`, README support list.

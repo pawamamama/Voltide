@@ -13,6 +13,7 @@ repository root `README.md`; the images here are referenced by it.
 | [logs/2026-11-04-nuphy-provider.md](logs/2026-11-04-nuphy-provider.md) | Records the NuPhy provider port: source, frame layout, commands, verification | When auditing or revisiting the NuPhy implementation |
 | [logs/2026-11-04-bluetooth-battery.md](logs/2026-11-04-bluetooth-battery.md) | Records the Bluetooth (BLE GATT) battery provider: measurements, cache policy, verification | When auditing the Bluetooth path or a missing BLE reading |
 | [logs/2026-11-04-inphic-protocol.md](logs/2026-11-04-inphic-protocol.md) | Records how the Inphic IN9 protocol was recovered (USBPcap failure, driver disassembly, live frames) | When auditing the IN9 provider or adding another Inphic model |
+| [logs/2026-11-04-aula-protocol.md](logs/2026-11-04-aula-protocol.md) | Records the AULA F87 Pro dongle protocol (3554:FA09, 0x13/0x4A), the wired-mode dead end, and the ISP-mode caution | When auditing the AULA provider or another 3554:FA09 receiver |
 
 ## Document rules
 
