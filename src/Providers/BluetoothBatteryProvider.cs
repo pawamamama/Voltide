@@ -134,10 +134,22 @@ namespace Voltide.Providers
                 r.Raw = g.Raw;
                 if (g.Error != null) r.Error = g.Error;
 
-                // Say which path produced the number. "缓存" is the value Windows
-                // remembered; "实时" is an Uncached GATT read taken just now.
-                if (g.FromCache) r.Detail = "蓝牙（缓存）";
-                else if (g.Percent.HasValue) r.Detail = "蓝牙（实时）";
+                // Say which path produced the number. "实时" is an Uncached GATT
+                // read taken just now. A cached value means the live read failed:
+                // the keyboard may be switched off or out of range, so it must
+                // not be presented as a live discharge.
+                if (g.FromCache)
+                {
+                    r.Online = false;
+                    r.Sleeping = true;
+                    r.Percent = null;
+                    r.Detail = "蓝牙（未连接）";
+                    r.Error = "蓝牙未连接，缓存值不展示";
+                }
+                else if (g.Percent.HasValue)
+                {
+                    r.Detail = "蓝牙（实时）";
+                }
 
                 if (g.Percent.HasValue)
                 {
