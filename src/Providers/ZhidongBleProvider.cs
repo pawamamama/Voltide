@@ -357,10 +357,11 @@ namespace Voltide.Providers
             {
                 reading.Charging = true;
                 reading.ChargingKnown = false;
-                if (string.IsNullOrEmpty(reading.Detail))
-                {
-                    reading.Detail = wired ? "BLE 有线" : "BLE 无线";
-                }
+                // The cable proves the pad is powered and connected. A silent
+                // BLE link is a transport failure, not a sleeping controller.
+                reading.Online = true;
+                reading.Sleeping = false;
+                if (string.IsNullOrEmpty(reading.Detail)) reading.Detail = "BLE 有线";
             }
 
             StoreCache(reading);
