@@ -117,6 +117,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\pack.ps1 -Target .\dist
 - 新协议常量必须有抓包或真机回复作为依据；否则写进
   `docs/bugs/known-issues.md`，标为未验证。
 
+## 常用技能与代理
+
+- 写新适配器前先用 `search-first`：先查项目里是否已有同类协议实现。
+- 改协议或 HID 报文后，跑 `code-review`；涉及外部设备读写时加 `security-reviewer`。
+- 声称完成前用 `verification-loop`：必须附上 `build.ps1` 与 `--test` 的实际输出。
+- 大范围重构交给 `planner` / `architect` 代理；单文件改动留在主会话。
+- 不确定用哪个技能时，先说明「打算用 X，因为 Y」再动手。
+
 ## 禁止清单
 
 1. 写 C# 6+ 语法 —— 编译器是 C# 5，构建会直接失败。
