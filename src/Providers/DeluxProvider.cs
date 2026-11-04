@@ -37,7 +37,9 @@ namespace Voltide.Providers
     ///     04 00 00 1A 00 00 00 00 18 00 00 ...
     ///     ^^       ^^             ^^ ^^
     ///     |        |              |  +-- charging flag: 0x00 discharging,
-    ///     |        |              |                    0x01 charging
+    ///     |        |              |                    0x01 charging,
+    ///     |        |              |                    0x02 full (observed at
+    ///     |        |              |                    100% while wired)
     ///     |        |              +----- percent (0x18 = 24)
     ///     |        +-------------------- opcode echo
     ///     +----------------------------- report id echo
@@ -216,7 +218,8 @@ namespace Voltide.Providers
                     }
 
                     int level = resp[PercentIndex];
-                    if (level > 100 || resp[ChargingIndex] > 1)
+                    int chargeByte = resp[ChargingIndex];
+                    if (level > 100 || chargeByte > 2)
                     {
                         r.Online = true;
                         r.Percent = null;
@@ -224,7 +227,11 @@ namespace Voltide.Providers
                         return r;
                     }
 
-                    bool charging = resp[ChargingIndex] == 0x01;
+                    // 0x01 = charging, 0x02 = full (seen at 100% on the cable).
+                    // The 0x01 state reports a flattering 99-100%; the 0x02
+                    // state is the device saying it is actually topped up.
+                    bool charging = chargeByte == 0x01 || chargeByte == 0x02;
+                    bool full = chargeByte == 0x02;
                     string transport = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
 
                     r.Charging = charging;
@@ -237,7 +244,7 @@ namespace Voltide.Providers
                     {
                         RememberDischarge(device.Id, level);
                     }
-                    else if (charging && level >= ChargingSentinel)
+                    else if (!full && charging && level >= ChargingSentinel)
                     {
                         // The charging reading is not a measurement. Prefer the
                         // last discharging value; with no history, show nothing
