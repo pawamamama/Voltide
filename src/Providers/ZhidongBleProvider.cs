@@ -395,6 +395,7 @@ namespace Voltide.Providers
         private DeviceReading ReadOnce(DeviceInfo device, bool wired)
         {
             BluetoothLEDevice bt = null;
+            GattDeviceService service = null;
             bool abandoned = false;
 
             try
@@ -408,7 +409,7 @@ namespace Voltide.Providers
                     return off;
                 }
 
-                GattDeviceService service = FindVendorService(bt, ref abandoned, out error);
+                service = FindVendorService(bt, ref abandoned, out error);
                 if (service == null)
                 {
                     DeviceReading wrong = Failure(error);
@@ -424,6 +425,13 @@ namespace Voltide.Providers
             }
             finally
             {
+                // GATT services are IClosable; release this read's handle
+                // before the device. Skip it when a WinRT call is still in
+                // flight: Dispose would block the refresh like the device does.
+                if (service != null && !abandoned)
+                {
+                    try { service.Dispose(); } catch { }
+                }
                 DisposeDevice(bt, abandoned);
             }
         }
