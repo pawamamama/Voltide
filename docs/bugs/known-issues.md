@@ -232,3 +232,21 @@
   75/50/25, record it as a level; if it never moves, document that the firmware
   only reports full.
 - **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.
+
+## KI-14 — Any 258A:010C keyboard can be reported as an AULA F87 Pro
+
+- **Status:** Unverified
+- **Area:** `Discover()` in `src/Providers/AulaProvider.cs`
+- **Symptom:** A non-AULA keyboard that enumerates as `258A:010C` gets an
+  "AULA F87 Pro" card, and its HID path is claimed so no later provider can
+  describe it.
+- **Cause:** The wired-mode candidate is matched by VID/PID only. On the tested
+  F87 Pro the product string is the generic "Gaming Keyboard" (manufacturer
+  "BY Tech"), so no product-name filter can distinguish it.
+- **Impact:** A mislabeled card. When the AULA dongle is also present, `_wired`
+  is set and `Read()` returns the "USB 有线 · 仅充电状态" reading without
+  querying `0x4A`, so the 2.4G percentage is not shown either.
+- **Mitigation:** Find a vendor-specific collection layout for the wired channel
+  (the tested unit exposes a `0xFF00` collection with 6- and 520-byte feature
+  reports) and require it before claiming the device. Do not guess a name
+  filter from the generic string.
