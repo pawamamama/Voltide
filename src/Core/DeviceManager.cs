@@ -112,8 +112,13 @@ namespace Voltide.Core
                     }
                     catch (Exception ex)
                     {
+                        // A provider that throws must not make its device
+                        // vanish: keep the card and surface the message in
+                        // --test. Online stays false because nothing proved
+                        // the device is answering on this refresh.
                         r = new DeviceReading();
                         r.UpdatedAt = DateTime.Now;
+                        r.Sleeping = true;
                         r.Error = ex.Message;
                         r.Level = BatteryLevel.Unknown;
                     }
