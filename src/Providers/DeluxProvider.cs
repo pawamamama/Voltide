@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Win32;
 using Voltide.Core;
 using Voltide.Interop;
 
@@ -84,21 +83,6 @@ namespace Voltide.Providers
 
         private const int PercentIndex = 8;
         private const int ChargingIndex = 9;
-
-        // While charging the firmware reports a flattering value (99-100%),
-        // not the cell voltage. Above this line the last discharging reading
-        // is more trustworthy than the live one.
-        private const int ChargingSentinel = 95;
-
-        private static readonly object _historyLock = new object();
-        private static readonly Dictionary<string, int> _lastDischarge =
-            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        // The wired transport has no real gauge, so the last discharging value
-        // must survive a Voltide restart to be useful when the mouse is plugged
-        // in before the app starts. HKCU only; no admin rights, no files.
-        private const string RegistryPath = @"Software\Voltide\Delux";
-        private const string LastDischargeValue = "LastDischarge";
 
         // Link heartbeat: 04 AA 00 AA ... FF (up) / 00 (down) every ~340 ms.
         private const byte HeartbeatMarker = 0xAA;
@@ -228,41 +212,30 @@ namespace Voltide.Providers
                     }
 
                     // 0x01 = charging, 0x02 = full (seen at 100% on the cable).
-                    // The 0x01 state reports a flattering 99-100%; the 0x02
-                    // state is the device saying it is actually topped up.
                     bool charging = chargeByte == 0x01 || chargeByte == 0x02;
-                    bool full = chargeByte == 0x02;
-                    string transport = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
+                    bool wired = device.ProductId == WiredPid;
 
-                    r.Charging = charging;
                     r.Online = true;
-                    r.Detail = transport;
-                    r.Percent = level;
-                    r.Level = BatteryMath.FromPercent(level);
+                    r.Charging = charging;
 
-                    if (!charging && level < ChargingSentinel)
+                    if (wired)
                     {
-                        RememberDischarge(device.Id, level);
+                        // The wired transport has no real gauge: the firmware
+                        // reports 99-100% whenever the cable is in, so show
+                        // "charging, unreadable" instead of a made-up number.
+                        r.Percent = null;
+                        r.Level = BatteryLevel.Unknown;
+                        r.Charging = true;
+                        r.ChargingKnown = false;
+                        r.Detail = "USB 有线 · 充电中";
+                        r.Error = "有线模式读不到电量";
                     }
-                    else if (!full && charging && level >= ChargingSentinel)
+                    else
                     {
-                        // The charging reading is not a measurement. Prefer the
-                        // last discharging value; with no history, show nothing
-                        // rather than a flattering 99%.
-                        int last;
-                        if (TryLastDischarge(device.Id, out last) && last < level)
-                        {
-                            r.Percent = last;
-                            r.Level = BatteryMath.FromPercent(last);
-                            r.Detail = transport + " · 上次值";
-                        }
-                        else
-                        {
-                            r.Percent = null;
-                            r.Level = BatteryLevel.Unknown;
-                            r.Detail = transport + " · 电量不可读";
-                            r.Error = "充电时无可靠电量";
-                        }
+                        // 2.4G reports the real cell level, charging or not.
+                        r.Percent = level;
+                        r.Level = BatteryMath.FromPercent(level);
+                        r.Detail = "2.4G";
                     }
                 }
             }
@@ -280,66 +253,6 @@ namespace Voltide.Providers
             cmd[0] = ReportId;
             cmd[3] = CmdBattery;
             return cmd;
-        }
-
-        private static void RememberDischarge(string id, int percent)
-        {
-            if (percent < 0 || percent > 100) return;
-
-            lock (_historyLock)
-            {
-                _lastDischarge[id] = percent;
-            }
-
-            try
-            {
-                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(RegistryPath))
-                {
-                    if (key != null) key.SetValue(LastDischargeValue, percent, RegistryValueKind.DWord);
-                }
-            }
-            catch
-            {
-                // The in-memory value still works for this process.
-            }
-        }
-
-        private static bool TryLastDischarge(string id, out int percent)
-        {
-            lock (_historyLock)
-            {
-                if (_lastDischarge.TryGetValue(id, out percent)) return true;
-            }
-
-            try
-            {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RegistryPath, false))
-                {
-                    if (key != null)
-                    {
-                        object raw = key.GetValue(LastDischargeValue);
-                        if (raw != null)
-                        {
-                            percent = Convert.ToInt32(raw);
-                            if (percent >= 0 && percent <= 100)
-                            {
-                                lock (_historyLock)
-                                {
-                                    _lastDischarge[id] = percent;
-                                }
-                                return true;
-                            }
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // Unreadable history is the same as no history.
-            }
-
-            percent = 0;
-            return false;
         }
 
         /// <summary>All payload bytes zero: the receiver has no reading yet.</summary>
