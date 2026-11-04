@@ -98,7 +98,7 @@ namespace Voltide.Providers
             // out. The card is still claimed here on purpose: that hides it
             // behind the same-path dedup in DeviceManager instead of letting
             // MchoseProvider adopt the receiver and show a grey "asleep" card.
-            // Read() then reports "no card" below.
+            // Read() then reports the wired transport with no percentage.
             if (wiredKeyboardPresent) _wired.Add(d.Id);
 
             found.Add(d);
@@ -112,12 +112,17 @@ namespace Voltide.Providers
             r.Online = false;
             r.Level = BatteryLevel.Unknown;
 
-            // Wired mode: the wired channel has no battery command at all, so
-            // report neither online nor sleeping. The UI only keeps cards for
-            // those two states, which is how the grey "--" card disappears.
+            // Wired mode: the wired channel has no battery command at all. Keep
+            // the card online with no percentage so the panel says "USB 有线 ·
+            // 仅充电状态" instead of a fabricated level. Charging is inferred
+            // from the cable, not measured by the protocol.
             if (_wired.Contains(d.Id))
             {
-                r.Detail = "USB 有线";
+                r.Online = true;
+                r.Percent = null;
+                r.Charging = true;
+                r.ChargingKnown = false;
+                r.Detail = "USB 有线 · 仅充电状态";
                 r.Error = "有线模式不提供电量";
                 return r;
             }
