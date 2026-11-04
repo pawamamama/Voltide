@@ -62,7 +62,10 @@ namespace Voltide.Providers
 
         private sealed class ControllerAddress
         {
-            public bool Found;
+            // Written on the advertisement-watcher thread, polled on the
+            // refresh thread. volatile keeps the address visible once Found
+            // flips, and stops the poll from waiting out the whole scan.
+            public volatile bool Found;
             public ulong Address;
             public string Name;
         }
@@ -73,6 +76,7 @@ namespace Voltide.Providers
         private DateTime _knownAt = DateTime.MinValue;
         private DateTime _scanMissAt = DateTime.MinValue;
         private DeviceReading _cached;
+        private string _cachedId;
         private DateTime _cachedAt = DateTime.MinValue;
         private byte _sequence;
 
@@ -311,7 +315,10 @@ namespace Voltide.Providers
                 try { watcher.Received -= handler; } catch { }
             }
 
-            return result.Found ? result : null;
+            lock (result)
+            {
+                return result.Found ? result : null;
+            }
         }
 
         private static ulong ParseAddress(string id)
@@ -345,7 +352,7 @@ namespace Voltide.Providers
         {
             bool wired = device != null && device.IsCharging;
 
-            DeviceReading cached = GetCached(wired);
+            DeviceReading cached = GetCached(device, wired);
             if (cached != null) return cached;
 
             DeviceReading reading = device == null || string.IsNullOrEmpty(device.HidPath)
@@ -372,7 +379,7 @@ namespace Voltide.Providers
                 if (string.IsNullOrEmpty(reading.Detail)) reading.Detail = "BLE 有线";
             }
 
-            StoreCache(reading);
+            StoreCache(reading, device == null ? null : device.Id);
             return reading;
         }
 
@@ -625,11 +632,15 @@ namespace Voltide.Providers
 
         // ------------------------------------------------------------ cache
 
-        private DeviceReading GetCached(bool wired)
+        private DeviceReading GetCached(DeviceInfo device, bool wired)
         {
+            string id = device == null ? null : device.Id;
             lock (_cacheLock)
             {
                 if (_cached == null) return null;
+                // A replaced controller (new BLE address, or a different XInput
+                // slot after a two-pad session) must never inherit this value.
+                if (_cachedId != id) return null;
                 // Plugging or unplugging changes the charge state; never let the
                 // old state (or its percentage) survive that transition.
                 if (_cached.Charging != wired) return null;
@@ -656,11 +667,12 @@ namespace Voltide.Providers
             }
         }
 
-        private void StoreCache(DeviceReading reading)
+        private void StoreCache(DeviceReading reading, string id)
         {
             lock (_cacheLock)
             {
                 _cached = reading;
+                _cachedId = id;
                 _cachedAt = DateTime.Now;
             }
         }
