@@ -181,7 +181,7 @@
 
 ## KI-12 — Xbox-compatible pad over Bluetooth exposes no battery to Windows
 
-- **Status:** By design (current scope); vendor protocol unknown
+- **Status:** Open — protocol identified, hardware verification pending
 - **Area:** `src/Providers/XInputProvider.cs`
 - **Symptom:** A Bluetooth pad stays on screen as connected but shows
   "电量不可读" with no percentage.
@@ -191,8 +191,25 @@
   GATT service list, no Battery-class PnP node and no HID feature report.
   XInput returns `BATTERY_TYPE_DISCONNECTED` (type 0) for Bluetooth pads.
 - **Impact:** Windows standard APIs cannot read it. The phone app's ~58% comes
-  from a vendor channel that has not been reversed.
-- **Mitigation:** Capture the vendor app's Bluetooth traffic or locate a private
-  HID report; until then the card stays online and says the value is
-  unreadable instead of pretending the pad is asleep.
+  from the vendor service.
+- **Mitigation:** The official Android app was decompiled (Flutter/blutter);
+  the vendor service is `0xFF00` (`0xFF01` write, `0xFF02` notify). Query frame
+  `03 87 00`, reply byte 3 is the percentage. This still needs a successful
+  write + notification capture on the real pad before it can be implemented.
+- **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.
+
+## KI-13 — AULA status-block battery offset is inferred
+
+- **Status:** Unverified
+- **Area:** `src/Providers/AulaProvider.cs`
+- **Symptom:** `0x4A` stays at 100% even after an hour of RGB use; the card may
+  show a lower value taken from the `0x44` status block instead.
+- **Cause:** `0x44` answers with 10 packets (`13 44 0A seq len payload ...`).
+  Packet 9 carries two payload bytes and its first byte read `0x5A` (90%) while
+  `0x4A` said 100. The vendor tool has no battery page, so this offset could
+  not be confirmed against it.
+- **Impact:** If that byte is not a percentage, the card shows a plausible but
+  wrong value, labelled "2.4G · 状态块".
+- **Mitigation:** Watch the value over a known discharge cycle. If it does not
+  fall, remove the `0x44` path and fall back to `0x4A`.
 - **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.
