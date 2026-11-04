@@ -36,8 +36,9 @@ namespace Voltide.Providers
     ///    as connected; a sleeping keyboard makes that query block for seconds and
     ///    then fail. When there is no live link the cached value is not reported
     ///    at all: Read() returns Online = false with no percentage, and the card
-    ///    says "设备未连接". Detail is always the transport ("蓝牙"), never a
-    ///    connection or freshness state.
+    ///    says "设备未连接". If the link is up but the live read fails, the card
+    ///    stays online with no percentage instead of disappearing. Detail is
+    ///    always the transport ("蓝牙"), never a connection or freshness state.
     /// </summary>
     public class BluetoothBatteryProvider : IDeviceProvider
     {
@@ -126,6 +127,11 @@ namespace Voltide.Providers
                     return r;
                 }
 
+                // Capture this before the read: it decides whether a cached
+                // value means "device is gone" or "live read failed but the
+                // link is still up".
+                bool linked = bt.ConnectionStatus == BluetoothConnectionStatus.Connected;
+
                 GattBattery g = ReadBattery(bt, out abandoned);
 
                 r.Online = g.Online;
@@ -135,23 +141,30 @@ namespace Voltide.Providers
                 if (g.Error != null) r.Error = g.Error;
 
                 // Say which path produced the number. "实时" is an Uncached GATT
-                // read taken just now. A cached value means the live read failed:
-                // the keyboard may be switched off or out of range, so it must
-                // not be presented as a live discharge.
+                // read taken just now; a cached value is never presented as one.
                 if (g.FromCache)
                 {
-                    // No live link: the cached value is not a current reading, so
-                    // do not report it. This is "not connected", not "asleep" -
-                    // Windows cannot tell us which, and the card says the honest
-                    // one. Detail stays the transport ("蓝牙"); the connection
-                    // state belongs to the status line.
-                    r.Online = false;
-                    r.Sleeping = false;
+                    // The cached value is not a current reading, so it is never
+                    // reported. If Windows still reports the link as connected,
+                    // the device is present and the card must stay: say the live
+                    // read failed. Only a link that is actually down is "not
+                    // connected". Detail stays the transport ("蓝牙").
                     r.Percent = null;
-                    r.Error = "蓝牙未连接，缓存值不展示";
+                    r.Level = BatteryLevel.Unknown;
+                    r.Sleeping = false;
+                    if (linked)
+                    {
+                        r.Online = true;
+                        r.Error = (g.Error == null ? "" : g.Error + "；") +
+                                  "实时读取失败，缓存值不展示";
+                    }
+                    else
+                    {
+                        r.Online = false;
+                        r.Error = "蓝牙未连接，缓存值不展示";
+                    }
                 }
-
-                if (g.Percent.HasValue)
+                else if (g.Percent.HasValue)
                 {
                     r.Level = BatteryMath.FromPercent(g.Percent.Value);
                 }

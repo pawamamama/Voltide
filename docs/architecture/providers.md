@@ -135,6 +135,9 @@ Read()  -> BluetoothLEDevice.FromIdAsync
   `Online = false`, `Sleeping = false` and no percentage, so the card says
   "设备未连接". `Detail` is always the transport ("蓝牙"), never a connection
   or freshness state.
+- If the link is still `Connected` but the live read fails, the cached value is
+  still not reported, but the card stays online with no percentage (`Error`
+  names the failed live read) instead of disappearing.
 - Each WinRT operation is wrapped in a deadline (`Await`). When a deadline
   passes, the device is **not** disposed: disposing while an operation is in
   flight blocks until that operation finishes (measured 40 s+). The object is
