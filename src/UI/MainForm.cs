@@ -407,10 +407,12 @@ namespace Voltide.UI
                     // The card shows "--", dims, and draws no liquid instead.
                     target = a.Target;
                 }
-                else if (s.Reading.Sleeping)
+                else if (s.Reading.Sleeping || s.Reading.Online)
                 {
-                    // first sight of a device that is already asleep: show the card
-                    // empty, its text reads "--" and the status says 设备休眠
+                    // First sight of a device with no percentage: asleep, or a
+                    // wired-only transport that answers without a gauge. Show the
+                    // card empty ("--") with its status line instead of dropping
+                    // it; the provider's Detail explains why there is no number.
                     target = 0f;
                 }
                 else
