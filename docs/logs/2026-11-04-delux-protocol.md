@@ -81,9 +81,9 @@ flag at byte 9. `src/Providers/DeluxProvider.cs` implements exactly this.
 
 ## Limits
 
-- Only the discharging state was observed (byte 9 = `0x00` at 24%). Byte 9 is
-  assumed to be the charging flag from the shared protocol; it has not been
-  observed as `0x01` on this unit.
+- Both charging states are now verified on this unit. Discharging
+  (`24%`): `04 00 00 1A 00 00 00 00 18 00`. Charging with the cable plugged
+  in (`27%`): `04 00 00 1A 00 00 00 00 1B 01`. Byte 9 is the charging flag.
 - The 24% reading was confirmed by the device owner on 2026-11-04: the mouse
   really was at 24%.
 - `FF0B/0104` (61-byte) was not reverse engineered; it rejects all writes tried
