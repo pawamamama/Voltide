@@ -587,7 +587,7 @@ namespace Voltide.UI
                 // wired-only transport both return "no battery" while staying fully
                 // connected. Saying so is more honest than greying the card out.
                 if (r.Sleeping || !r.Online) t.Status = "设备休眠中";
-                else if (!r.Percent.HasValue) t.Status = "电量不可读";
+                else if (!r.Percent.HasValue) t.Status = r.Charging ? "充电中 · 读不到" : "电量不可读";
                 else if (r.Charging) t.Status = "电池充电中";
                 else t.Status = "电池放电中";
 
