@@ -6,12 +6,16 @@ using Voltide.Interop;
 namespace Voltide.Providers
 {
     /// <summary>
-    /// Delux M700 Pro+ 8K 2.4G mouse (receiver product string "M700 8K 2.4G").
+    /// Delux M700 Pro+ 8K mouse. It enumerates as one of two products:
     ///
-    /// Dongle: VID 0x320F, PID 0x228A. The 0x320F VID is shared by ATK, Glorious
-    /// and Lamzu dongles, so this provider matches PID 0x228A (and the "M700"
-    /// product string when the firmware exposes one) and nothing else. The two
-    /// Delux M800 entries in the universal-gaming list (0x258A) are untouched.
+    ///   320F:228A  "M700 8K 2.4G"   wireless receiver
+    ///   320F:2289  "M700 8K wired"  USB cable
+    ///
+    /// Both expose the same 0xFF1C/0x0092 64-byte battery channel and answer the
+    /// same query, so one provider covers both transports. The 0x320F VID is
+    /// shared by ATK, Glorious and Lamzu dongles, so this provider matches those
+    /// two PIDs (and the "M700" product string when the firmware exposes one)
+    /// and nothing else. The two Delux M800 entries (0x258A) are untouched.
     ///
     /// Battery interface: usage page 0xFF1C / usage 0x0092, 64-byte interrupt
     /// in/out (MI_01 collection 4, the last collection on that interface).
@@ -40,13 +44,18 @@ namespace Voltide.Providers
     ///   Sending the same frame with marker 0x00 only echoes it back with a
     ///   zero payload (04 01 00 00 00 ...), so 0x1A really is the battery opcode.
     ///   The percent and charging bytes sit at the same offsets as the ATK V75X
-    ///   protocol on this VID/usage; only the discharging state (byte 0x00) was
-    ///   observed on this unit, so the charging value itself is unverified.
+    ///   protocol on this VID/usage. Both charging states were verified on this
+    ///   unit: 24% discharging (18 00) and 27% with the cable in (1B 01).
+    ///
+    ///   Wired query, verified 2026-11-04 on 320F:2289:
+    ///     TX 04 01 00 1A ...
+    ///     RX 04 01 00 1A 00 00 00 00 57 01 ...   (0x57 = 87%, charging)
     /// </summary>
     public class DeluxProvider : IDeviceProvider
     {
         private const ushort DeluxVid = 0x320F;
-        private const ushort M700Pid = 0x228A;
+        private const ushort WirelessPid = 0x228A;   // "M700 8K 2.4G"
+        private const ushort WiredPid = 0x2289;      // "M700 8K wired"
         private const ushort VendorPage = 0xFF1C;
         private const ushort VendorUsage = 0x0092;
 
@@ -67,7 +76,7 @@ namespace Voltide.Providers
             foreach (HidDeviceInfo h in catalog)
             {
                 if (h.VendorId != DeluxVid) continue;
-                if (h.ProductId != M700Pid) continue;
+                if (h.ProductId != WirelessPid && h.ProductId != WiredPid) continue;
                 if (h.UsagePage != VendorPage) continue;
                 if (h.Usage != VendorUsage) continue;
                 if (h.InputReportLength != FrameSize) continue;
@@ -156,7 +165,7 @@ namespace Voltide.Providers
                     r.Level = BatteryMath.FromPercent(level);
                     r.Charging = resp[ChargingIndex] == 0x01;
                     r.Online = true;
-                    r.Detail = "2.4G 无线";
+                    r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
                 }
             }
             catch (Exception ex)
