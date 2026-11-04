@@ -109,6 +109,7 @@ namespace Voltide
                 Console.WriteLine("vid/pid : " + s.Info.VendorId.ToString("X4") + ":" + s.Info.ProductId.ToString("X4"));
                 Console.WriteLine("path    : " + s.Info.HidPath);
                 Console.WriteLine("online  : " + s.Reading.Online);
+                Console.WriteLine("sleeping: " + s.Reading.Sleeping);
                 Console.WriteLine("percent : " + (s.Reading.Percent.HasValue ? s.Reading.Percent.Value.ToString() + "%" : "null"));
                 Console.WriteLine("charging: " + s.Reading.Charging);
                 Console.WriteLine("chgKnown: " + s.Reading.ChargingKnown);

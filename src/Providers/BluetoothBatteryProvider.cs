@@ -35,10 +35,11 @@ namespace Voltide.Providers
     ///  - A live (Uncached) read is attempted only when Windows reports the link
     ///    as connected; a sleeping keyboard makes that query block for seconds and
     ///    then fail. When there is no live link the cached value is not reported
-    ///    at all: Read() returns Online = false with no percentage, and the card
-    ///    says "设备未连接". If the link is up but the live read fails, the card
-    ///    stays online with no percentage instead of disappearing. Detail is
-    ///    always the transport ("蓝牙"), never a connection or freshness state.
+    ///    at all: Read() returns Online = false, Sleeping = true and no
+    ///    percentage, so the card stays as "设备休眠中" with its last value.
+    ///    If the link is up but the live read fails, the card stays online with
+    ///    no percentage instead of disappearing. Detail is always the transport
+    ///    ("蓝牙"), never a connection or freshness state.
     /// </summary>
     public class BluetoothBatteryProvider : IDeviceProvider
     {
@@ -151,16 +152,21 @@ namespace Voltide.Providers
                     // connected". Detail stays the transport ("蓝牙").
                     r.Percent = null;
                     r.Level = BatteryLevel.Unknown;
-                    r.Sleeping = false;
                     if (linked)
                     {
                         r.Online = true;
+                        r.Sleeping = false;
                         r.Error = (g.Error == null ? "" : g.Error + "；") +
                                   "实时读取失败，缓存值不展示";
                     }
                     else
                     {
+                        // The link is down. Keep the card as asleep with its
+                        // last level, exactly like the Unreachable path in
+                        // ReadBatteryOnce: a paired battery device that is
+                        // switched off has not been removed from the machine.
                         r.Online = false;
+                        r.Sleeping = true;
                         r.Error = "蓝牙未连接，缓存值不展示";
                     }
                 }

@@ -152,8 +152,9 @@
     the keyboard was charging over USB in Bluetooth mode; see
     `docs/logs/2026-11-04-nuphy-charging.md`.
   - A live read is only attempted while Windows reports the link as connected.
-    Without a live link no value is reported at all (`Online = false`), so the
-    card says "设备未连接" instead of showing a stale cached percentage.
+    Without a live link no value is reported at all (`Online = false`,
+    `Sleeping = true`), so the card stays as "设备休眠中" with its last value
+    instead of showing a stale cached percentage.
 - **Impact:** The card may be absent (classic-only), duplicated (2.4G + BLE
   paired), or one refresh behind the real percentage.
 - **Mitigation:** Document the source in `DeviceReading.Detail`; do not remove

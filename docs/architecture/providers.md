@@ -132,9 +132,9 @@ Read()  -> BluetoothLEDevice.FromIdAsync
   the query blocks for seconds and then reports `Unreachable` (measured ~8 s),
   which would delay every refresh.
 - Without a live link the cached value is **not reported**: `Read()` sets
-  `Online = false`, `Sleeping = false` and no percentage, so the card says
-  "设备未连接". `Detail` is always the transport ("蓝牙"), never a connection
-  or freshness state.
+  `Online = false`, `Sleeping = true` and no percentage, so the card stays as
+  "设备休眠中" with its last value. `Detail` is always the transport ("蓝牙"),
+  never a connection or freshness state.
 - If the link is still `Connected` but the live read fails, the cached value is
   still not reported, but the card stays online with no percentage (`Error`
   names the failed live read) instead of disappearing.
