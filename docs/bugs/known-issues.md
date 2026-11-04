@@ -87,3 +87,75 @@
   review or by a real device.
 - **Mitigation:** Add a small console fixture mode that feeds recorded replies
   into the parser (roadmap P2).
+
+## KI-07 — Node 75 reports no battery in wired / 2.4G mode
+
+- **Status:** Confirmed on hardware
+- **Area:** NuPhy Node 75 HID configuration channel (interface `mi_03`)
+- **Symptom:** In wired and 2.4G mode the keyboard answers the mode probe
+  (`0x04`) but the battery command (`0x05`, offset `profile * 64 + 32`) returns
+  an all-zero payload. Windows Settings shows no percentage in these modes
+  either; only Bluetooth mode exposes a battery value.
+- **Cause:** The Node 75 firmware does not populate the Air/Halo profile block
+  that `NuphyProvider` was written against. The HID interfaces `mi_00` /
+  `mi_01` / `mi_02` are claimed by Windows (`CreateFile` fails with error 5),
+  the config endpoint `mi_03` does not push unsolicited updates, and the 2.4G
+  dongle's configuration channel answers `status=FF`.
+- **Impact:** Wired and 2.4G battery is not readable through this channel. The
+  standard BLE GATT battery service (`0x180F` / `0x2A19`) is the only working
+  path, see `BluetoothBatteryProvider` and KI-09.
+- **Mitigation:** Use Bluetooth mode. Do not add further protocol guesses to
+  `NuphyProvider`; its constants stay as documented in KI-01.
+
+## KI-08 — NuPhy HID channel used to show a false 0%
+
+- **Status:** Fixed
+- **Area:** `Read()` in `src/Providers/NuphyProvider.cs`
+- **Symptom:** Before this change, wired / 2.4G mode produced `percent: 0%` with
+  `charging: true` on every refresh, although the keyboard was powered.
+- **Cause:** The reply byte was `0x00` (empty payload), and the provider only
+  rejected values above 100, so zero was accepted as a reading.
+- **Impact:** A fabricated 0% is worse than no reading: it looks like a dead
+  battery. A real 0% cannot be distinguished here, because the keyboard shuts
+  off instead of reporting it.
+- **Mitigation:** `pct <= 0` now returns `Percent = null` with
+  `电量不可读（该通道返回空值）`. Verified with `Voltide-Test.exe --test` on a
+  Node 75 in wired mode.
+
+## KI-09 — Bluetooth battery provider limitations
+
+- **Status:** By design / Unverified
+- **Area:** `src/Providers/BluetoothBatteryProvider.cs`
+- **Limits:**
+  - Only **BLE**-paired devices are enumerated. Classic-only devices (some
+    headphones, older controllers) do not appear.
+  - Discovery cannot tell whether a device has a battery service, because
+    `DeviceInformation` has no service list. Every paired BLE device with a name
+    becomes a card; `Read()` reports "设备未提供电池服务（0x180F）" for the others.
+  - A 2.4G/wired NuPhy that is also BLE-paired can produce a second card. The
+    Bluetooth card then shows the cached value or a sleep state.
+  - `0x2A19` has no charge flag: `Charging` is always `false` and
+    `ChargingKnown = false`.
+  - A live read is only attempted while Windows reports the link as connected.
+    Otherwise the cached GATT value is used and the card says `蓝牙（缓存）`.
+    That value is what Settings shows, but it can lag behind the hardware; it
+    is never labelled as live.
+- **Impact:** The card may be absent (classic-only), duplicated (2.4G + BLE
+  paired), or one refresh behind the real percentage.
+- **Mitigation:** Document the source in `DeviceReading.Detail`; do not remove
+  the cached label to make the UI look fresher than it is.
+
+## KI-10 — Building requires a Windows SDK
+
+- **Status:** By design
+- **Area:** `build.ps1`, `run.ps1`
+- **Symptom:** Building fails with "Cannot find Windows.winmd" on a machine
+  without the Windows 10/11 SDK.
+- **Cause:** `BluetoothBatteryProvider` compiles against the WinRT projections
+  in `C:\Program Files (x86)\Windows Kits\10\UnionMetadata\<version>\Windows.winmd`,
+  plus `System.Runtime.dll` / `System.Runtime.WindowsRuntime.dll` from the .NET
+  Framework directory. Both scripts pick the newest installed SDK version.
+- **Impact:** No NuGet package and no extra runtime file is needed — WinRT ships
+  with Windows 10/11 — but the build machine needs the SDK.
+- **Mitigation:** Install any Windows 10/11 SDK, or remove the Bluetooth
+  provider and its WinRT references from both scripts.

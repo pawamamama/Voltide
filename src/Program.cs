@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using Voltide.Core;
+using Voltide.Providers;
 using Voltide.UI;
 
 namespace Voltide
@@ -113,6 +114,24 @@ namespace Voltide
                 Console.WriteLine("detail  : " + s.Reading.Detail);
                 Console.WriteLine("raw     : " + s.Reading.Raw);
                 Console.WriteLine("error   : " + s.Reading.Error);
+            }
+
+            // Bluetooth has no HID catalog to inspect, so when a card is missing or
+            // unreadable the only way to explain why is to dump the paired BLE
+            // devices, their GATT services and the status code of each step.
+            Console.WriteLine("----------------------------------------");
+            Console.WriteLine("bluetooth");
+            try
+            {
+                List<string> lines = new BluetoothBatteryProvider().Diagnose();
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    Console.WriteLine(lines[i]);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("diagnostics failed: " + ex.Message);
             }
         }
     }

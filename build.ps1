@@ -21,6 +21,29 @@ $opts = @(
     '/r:System.Windows.Forms.dll'
 )
 
+# The Bluetooth provider uses the Windows Runtime projections (BluetoothLEDevice,
+# GATT). These are OS components shipped with Windows 10/11, not NuGet packages:
+# the winmd is compile-time metadata and the two framework assemblies turn WinRT
+# async operations into Tasks. Pick the newest Windows SDK installed.
+$winmdRoot = 'C:\Program Files (x86)\Windows Kits\10\UnionMetadata'
+$winmd = Get-ChildItem $winmdRoot -Directory -ErrorAction SilentlyContinue |
+         Where-Object { $_.Name -match '^\d+(\.\d+)+$' } |
+         Sort-Object { [version]$_.Name } -Descending |
+         ForEach-Object { Join-Path $_.FullName 'Windows.winmd' } |
+         Where-Object { Test-Path $_ } |
+         Select-Object -First 1
+
+if (-not $winmd) {
+    throw "Cannot find Windows.winmd under $winmdRoot (a Windows SDK is required to build the Bluetooth provider)"
+}
+
+$fxDir = Split-Path -Parent $csc
+$opts += @(
+    "/r:$winmd",
+    "/r:$(Join-Path $fxDir 'System.Runtime.dll')",
+    "/r:$(Join-Path $fxDir 'System.Runtime.WindowsRuntime.dll')"
+)
+
 $gui  = Join-Path $root 'Voltide.exe'
 $test = Join-Path $root 'Voltide-Test.exe'
 $ico  = Join-Path $root 'app.ico'

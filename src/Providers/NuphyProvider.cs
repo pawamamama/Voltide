@@ -174,11 +174,18 @@ namespace Voltide.Providers
                     r.Raw = Hex(batt);
 
                     int pct = batt[PayloadIndex] & 0x7F;
-                    if (pct > MaxPercent)
+
+                    // A Node 75 on wired / 2.4G answers the battery command with an
+                    // all-zero payload at the expected offset. That is not a real 0%:
+                    // the keyboard is powered and typing. Report "unreadable" instead
+                    // of a number, so the card never shows a fabricated value. A truly
+                    // empty battery cannot be distinguished here; the keyboard shuts
+                    // off at that point rather than reporting 0.
+                    if (pct <= 0 || pct > MaxPercent)
                     {
                         r.Online = true;
                         r.Percent = null;
-                        r.Error = "读数异常";
+                        r.Error = pct <= 0 ? "电量不可读（该通道返回空值）" : "读数异常";
                         return r;
                     }
 

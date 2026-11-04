@@ -89,6 +89,83 @@ Rules of thumb:
 - Poll in short slices; do not block the refresh for seconds.
 - Feature-report protocols (`HidD_GetFeature`) use `Handle` directly.
 
+## Bluetooth battery (`BluetoothBatteryProvider`)
+
+Not every device speaks HID. A NuPhy Node 75 in Bluetooth mode implements the
+standard BLE GATT **Battery Service** (`0x180F`) with the **Battery Level**
+characteristic (`0x2A19`) — the same value Windows Settings shows. Its wired /
+2.4G HID channel does not return a usable percentage (see KI-07), so Bluetooth
+is the only path that works there.
+
+This provider is the one exception to "everything goes through `HidNative`":
+
+```
+Windows.Devices.Enumeration   paired BLE devices (WinRT, no HID catalog)
+        |
+        v
+BluetoothBatteryProvider.Discover()   one DeviceInfo per paired BLE device
+        |
+        v
+Read()  -> BluetoothLEDevice.FromIdAsync
+        -> GetGattServicesForUuidAsync(0x180F)
+        -> GetCharacteristicsForUuidAsync(0x2A19)
+        -> ReadValueAsync
+```
+
+### Discovery
+
+- `catalog` is ignored: the provider enumerates
+  `BluetoothLEDevice.GetDeviceSelectorFromPairingState(true)` directly. There is
+  no HID path to filter on.
+- `DeviceInformation` does **not** expose a service list, so discovery cannot
+  know whether a device has a battery service. Every paired BLE device with a
+  name becomes one `DeviceInfo`; `Read()` decides whether it is readable.
+- `DeviceInfo.HidPath` carries the WinRT association-endpoint id, not a HID
+  path — that is what `BluetoothLEDevice.FromIdAsync` expects.
+- `Brand` and `Name` are the device name, `Kind` is `Keyboard`, `Detail` is
+  `蓝牙`. The card's model line stays empty because there is no model string.
+
+### Read and cache policy
+
+- A **live** read (`BluetoothCacheMode.Uncached`) is attempted only when
+  `BluetoothLEDevice.ConnectionStatus` is `Connected`. On a sleeping keyboard
+  the query blocks for seconds and then reports `Unreachable` (measured ~8 s),
+  which would delay every refresh.
+- Otherwise the provider reads Windows' **cached** GATT value — the same value
+  Settings displays — and sets `Detail = "蓝牙（缓存）"`. A cached value is never
+  labelled as live.
+- Each WinRT operation is wrapped in a deadline (`Await`). When a deadline
+  passes, the device is **not** disposed: disposing while an operation is in
+  flight blocks until that operation finishes (measured 40 s+). The object is
+  left to the GC.
+- `0x2A19` has no charging flag, so `Charging = false` and
+  `ChargingKnown = false`. A percentage outside `0..100` is an error, never a
+  clamped value.
+
+### Build and diagnostics
+
+- The provider uses WinRT, so `build.ps1` and `run.ps1` reference
+  `Windows.winmd` plus `System.Runtime.dll` / `System.Runtime.WindowsRuntime.dll`
+  from the Windows SDK and the .NET Framework directory. The newest installed
+  `UnionMetadata` version is picked automatically; no NuGet package is involved.
+- `run.ps1` can no longer use `Add-Type` (it calls `Assembly.Load()` on every
+  reference and fails on a winmd, HRESULT `0x80131047`). It now compiles the
+  sources with `csc.exe` into a temporary DLL and loads the bytes, so Smart App
+  Control still sees no executable.
+- `Voltide-Test.exe --test` prints a `bluetooth` section from `Diagnose()`:
+  paired BLE devices, address, connection state, GATT services, and the status
+  of every step when the battery cannot be read.
+
+### Limits
+
+- Only **BLE** devices are enumerated. Classic-only headphones/controllers do
+  not appear here.
+- A keyboard that is paired over BLE but currently active over 2.4G/wired can
+  produce a second card next to the HID one; the BT card then shows the cached
+  value or a sleep/error state.
+- The cached value can lag behind the hardware. It is what Windows last
+  observed, not a fresh measurement.
+
 ## Adding a provider
 
 1. Create `src/Providers/YourBrandProvider.cs`.
