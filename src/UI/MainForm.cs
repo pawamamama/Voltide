@@ -487,10 +487,11 @@ namespace Voltide.UI
         }
 
         /// <summary>
-        /// Wired and wireless transports of the same device collapse into one card.
+        /// Wired and wireless transports of the same device collapse into one
+        /// card (and one tray row: TrayApp reuses this).
         /// Two genuinely identical mice stay as two cards because both are live.
         /// </summary>
-        private static List<DeviceSnapshot> CollapseTransports(List<DeviceSnapshot> input)
+        internal static List<DeviceSnapshot> CollapseTransports(List<DeviceSnapshot> input)
         {
             List<DeviceSnapshot> result = new List<DeviceSnapshot>();
             Dictionary<string, int> slot = new Dictionary<string, int>();

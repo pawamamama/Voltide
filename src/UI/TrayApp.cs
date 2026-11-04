@@ -262,7 +262,10 @@ namespace Voltide.UI
             List<DeviceSnapshot> live = new List<DeviceSnapshot>();
             List<DeviceSnapshot> asleep = new List<DeviceSnapshot>();
 
-            foreach (DeviceSnapshot s in _manager.Snapshot())
+            // Collapse the transports exactly as the panel does: a NuPhy over
+            // 2.4G and BLE, or a mouse over cable and receiver, is one physical
+            // device and must not become two rows here.
+            foreach (DeviceSnapshot s in MainForm.CollapseTransports(_manager.Snapshot()))
             {
                 if (s.Reading == null) { asleep.Add(s); continue; }
 
