@@ -1,21 +1,48 @@
-# Screenshots
+# Voltide documentation
 
-Drop the following files here so `README.md` renders correctly.
+This directory holds engineering notes. User-facing documentation stays in the
+repository root `README.md`; the images here are referenced by it.
 
-| File | What it should show | Suggested size |
+## Index
+
+| Document | Problem it solves | When to read |
 |---|---|---|
-| `panel.png` | The panel with two or three devices, at least one asleep | 1412 × 860 (150% scaling) |
-| `tray-menu.png` | The tray context menu, one row hovered | 270 × N, as captured |
-| `empty.png` | The empty state with the designer credit | 1412 × 860 |
+| [architecture/providers.md](architecture/providers.md) | Explains the `IDeviceProvider` contract, `HidSession`, registration, and the steps to add a device | Before adding or changing a provider |
+| [bugs/known-issues.md](bugs/known-issues.md) | Lists known limitations, unverified protocol assumptions, and their impact | Before promising support, or when a reading looks wrong |
+| [optimization/roadmap.md](optimization/roadmap.md) | Orders the follow-up work and defines what "done" means for each item | When planning the next change |
+| [logs/2026-11-04-nuphy-provider.md](logs/2026-11-04-nuphy-provider.md) | Records the NuPhy provider port: source, frame layout, commands, verification | When auditing or revisiting the NuPhy implementation |
 
-Take them with the panel open and real hardware attached. Do not scale them up;
-the interface is drawn at native resolution and looks best unmodified.
+## Document rules
 
-Recommended capture method:
+- Directory and file names are English and kebab-case.
+- One document answers one question; details belong in the narrowest file.
+- Every protocol claim must say whether it was verified on hardware.
+- New session records go under `logs/YYYY-MM-DD-topic.md`.
+- Do not copy the root `README.md` feature list here.
 
-```powershell
-# Panel
-powershell -ExecutionPolicy Bypass -File tools\shot.ps1
-```
+## Related workspace docs
 
-The tray menu has to be captured manually — Win+Shift+S, then crop to the popup.
+These documents live outside the repository and apply to every project on this
+machine. They are not part of the Voltide source tree.
+
+| Document | Purpose |
+|---|---|
+| `C:\Users\wangw\.claude\CLAUDE.md` | Behavior baseline, injected every turn |
+| `C:\Users\wangw\.claude\CLAUDE-WORKFLOW-HANDOFF.md` | Machine setup facts (skills count, hooks, magpie endpoint, pitfalls) |
+| `C:\Users\wangw\.claude\WORKFLOW-ALIGNMENT.md` | Open-source skill sources inventory |
+
+## Screenshots
+
+The root `README.md` references these files:
+
+| File | Content |
+|---|---|
+| `panel.png` | The panel with two or three devices, at least one asleep |
+| `panel-2-devices.png` | A two-device layout |
+| `panel-4-devices.png` | A four-device layout showing horizontal scrolling |
+| `tray-menu.png` | The tray context menu with one row hovered |
+| `empty.png` | The empty state with the designer credit |
+| `icon.png` | Application icon |
+
+Capture them with the panel open and real hardware attached. Do not scale them
+up: the interface is drawn at native resolution and looks best unmodified.
