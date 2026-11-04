@@ -82,6 +82,15 @@ namespace Voltide.Providers
         private const int PercentIndex = 8;
         private const int ChargingIndex = 9;
 
+        // While charging the firmware reports a flattering value (99-100%),
+        // not the cell voltage. Above this line the last discharging reading
+        // is more trustworthy than the live one.
+        private const int ChargingSentinel = 95;
+
+        private static readonly object _historyLock = new object();
+        private static readonly Dictionary<string, int> _lastDischarge =
+            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
         // Link heartbeat: 04 AA 00 AA ... FF (up) / 00 (down) every ~340 ms.
         private const byte HeartbeatMarker = 0xAA;
         private const int LinkIndex = 8;
@@ -208,11 +217,39 @@ namespace Voltide.Providers
                         return r;
                     }
 
+                    bool charging = resp[ChargingIndex] == 0x01;
+                    string transport = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
+
+                    r.Charging = charging;
+                    r.Online = true;
+                    r.Detail = transport;
                     r.Percent = level;
                     r.Level = BatteryMath.FromPercent(level);
-                    r.Charging = resp[ChargingIndex] == 0x01;
-                    r.Online = true;
-                    r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
+
+                    if (!charging && level < ChargingSentinel)
+                    {
+                        RememberDischarge(device.Id, level);
+                    }
+                    else if (charging && level >= ChargingSentinel)
+                    {
+                        // The charging reading is not a measurement. Prefer the
+                        // last discharging value; with no history, show nothing
+                        // rather than a flattering 99%.
+                        int last;
+                        if (TryLastDischarge(device.Id, out last) && last < level)
+                        {
+                            r.Percent = last;
+                            r.Level = BatteryMath.FromPercent(last);
+                            r.Detail = transport + " · 上次值";
+                        }
+                        else
+                        {
+                            r.Percent = null;
+                            r.Level = BatteryLevel.Unknown;
+                            r.Detail = transport + " · 电量不可读";
+                            r.Error = "充电时无可靠电量";
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -229,6 +266,22 @@ namespace Voltide.Providers
             cmd[0] = ReportId;
             cmd[3] = CmdBattery;
             return cmd;
+        }
+
+        private static void RememberDischarge(string id, int percent)
+        {
+            lock (_historyLock)
+            {
+                _lastDischarge[id] = percent;
+            }
+        }
+
+        private static bool TryLastDischarge(string id, out int percent)
+        {
+            lock (_historyLock)
+            {
+                return _lastDischarge.TryGetValue(id, out percent);
+            }
         }
 
         /// <summary>All payload bytes zero: the receiver has no reading yet.</summary>

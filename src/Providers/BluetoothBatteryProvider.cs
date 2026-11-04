@@ -133,7 +133,11 @@ namespace Voltide.Providers
                 r.Percent = g.Percent;
                 r.Raw = g.Raw;
                 if (g.Error != null) r.Error = g.Error;
+
+                // Say which path produced the number. "缓存" is the value Windows
+                // remembered; "实时" is an Uncached GATT read taken just now.
                 if (g.FromCache) r.Detail = "蓝牙（缓存）";
+                else if (g.Percent.HasValue) r.Detail = "蓝牙（实时）";
 
                 if (g.Percent.HasValue)
                 {
@@ -321,9 +325,22 @@ namespace Voltide.Providers
                 return g;
             }
 
+            GattCharacteristic levelCharacteristic = chars.Characteristics[0];
+            GattCharacteristicProperties properties = levelCharacteristic.CharacteristicProperties;
+
+            // ReadValueAsync(Uncached) is the only way to ask the keyboard for a
+            // fresh value. Check the properties first: calling ReadValueAsync on
+            // a Notify-only characteristic silently returns the cached value.
+            if ((properties & GattCharacteristicProperties.Read) == 0)
+            {
+                g.Online = true;
+                g.Error = "电池特征不可读（不支持 Read）";
+                return g;
+            }
+
             bool readCompleted;
             GattReadResult read = Await(
-                chars.Characteristics[0].ReadValueAsync(mode),
+                levelCharacteristic.ReadValueAsync(mode),
                 GattTimeoutMs, out readCompleted);
 
             if (!readCompleted) abandoned = true;
