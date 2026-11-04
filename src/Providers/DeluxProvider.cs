@@ -208,9 +208,21 @@ namespace Voltide.Providers
                     // First reply after the link comes up is all zeroes.
                     if (IsEmptyPayload(resp))
                     {
-                        r.Sleeping = true;
                         r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
                         r.Error = "设备未就绪";
+                        if (device.ProductId == WiredPid)
+                        {
+                            // A cabled mouse is powered and connected; an
+                            // all-zero answer means "not ready yet", not asleep.
+                            r.Online = true;
+                            r.Charging = true;
+                            r.ChargingKnown = false;
+                            r.Detail = "USB 有线 · 充电中";
+                        }
+                        else
+                        {
+                            r.Sleeping = true;
+                        }
                         return r;
                     }
 
