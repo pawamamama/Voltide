@@ -546,7 +546,7 @@ namespace Voltide.UI
         }
 
         /// <summary>
-        /// Name with punctuation, a trailing transport suffix and a leading
+        /// Name with punctuation, a separated instance suffix and a leading
         /// "NuPhy" removed: "NuPhy Node 75 LP" and "Node 75 LP-1" both become
         /// "node75lp". Returns null for names too short to be meaningful.
         /// </summary>
@@ -559,20 +559,33 @@ namespace Voltide.UI
             if (string.IsNullOrEmpty(text)) return null;
 
             string lower = text.ToLowerInvariant();
-            StringBuilder sb = new StringBuilder(lower.Length);
-            for (int i = 0; i < lower.Length; i++)
+
+            // Windows appends a separated instance suffix to a second copy of
+            // the same paired device ("Node 75 LP-1"), so only that suffix may
+            // be dropped. Digits that are part of the model ("G304",
+            // "DeathAdder V2") must survive, or two different devices collapse
+            // into one key and one of their cards is hidden.
+            int end = lower.Length;
+            int digit = end;
+            while (digit > 0 && char.IsDigit(lower[digit - 1])) digit--;
+            if (digit < end && digit > 0 && IsSuffixSeparator(lower[digit - 1]))
+                end = digit - 1;
+
+            StringBuilder sb = new StringBuilder(end);
+            for (int i = 0; i < end; i++)
             {
                 char c = lower[i];
                 if (char.IsLetterOrDigit(c)) sb.Append(c);
             }
 
             string s = sb.ToString();
-            int end = s.Length;
-            while (end > 0 && char.IsDigit(s[end - 1])) end--;
-            s = s.Substring(0, end);
-
             if (s.StartsWith("nuphy", StringComparison.Ordinal)) s = s.Substring(5);
             return s.Length >= 4 ? s : null;
+        }
+
+        private static bool IsSuffixSeparator(char c)
+        {
+            return c == '-' || c == '_' || c == ' ' || c == '(';
         }
 
         /// <summary>
