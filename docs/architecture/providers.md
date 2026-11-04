@@ -131,16 +131,18 @@ Read()  -> BluetoothLEDevice.FromIdAsync
   `BluetoothLEDevice.ConnectionStatus` is `Connected`. On a sleeping keyboard
   the query blocks for seconds and then reports `Unreachable` (measured ~8 s),
   which would delay every refresh.
-- Otherwise the provider reads Windows' **cached** GATT value — the same value
-  Settings displays — and sets `Detail = "蓝牙（缓存）"`. A cached value is never
-  labelled as live.
+- Without a live link the cached value is **not reported**: `Read()` sets
+  `Online = false`, `Sleeping = false` and no percentage, so the card says
+  "设备未连接". `Detail` is always the transport ("蓝牙"), never a connection
+  or freshness state.
 - Each WinRT operation is wrapped in a deadline (`Await`). When a deadline
   passes, the device is **not** disposed: disposing while an operation is in
   flight blocks until that operation finishes (measured 40 s+). The object is
   left to the GC.
 - `0x2A19` has no charging flag, so `Charging = false` and
   `ChargingKnown = false`. A percentage outside `0..100` is an error, never a
-  clamped value.
+  clamped value. Because `ChargingKnown` is false, the card shows
+  "充电状态未知" instead of claiming charging or discharging.
 
 ### Build and diagnostics
 
@@ -277,7 +279,8 @@ interpolation, no `?.`, no expression-bodied members.
 - [ ] `Read()` sets `UpdatedAt`, `Online`, and `Percent` or `Error`.
 - [ ] Failure to parse returns no percentage, not a guess.
 - [ ] `HidSession` is disposed on every path.
-- [ ] Charging, when inferred, sets `ChargingKnown = false`.
+- [ ] Charging, when inferred, sets `ChargingKnown = false`; the UI then shows
+      "充电状态未知" rather than a charging or discharging claim.
 - [ ] Registered in `DeviceManager`.
 - [ ] `build.ps1` passes and `Voltide-Test.exe --test` shows no new exception.
 - [ ] Protocol claims recorded in `docs/logs/`; unverified items in

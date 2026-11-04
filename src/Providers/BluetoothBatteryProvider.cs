@@ -34,10 +34,10 @@ namespace Voltide.Providers
     ///  - The battery service carries no charging flag, so ChargingKnown is false.
     ///  - A live (Uncached) read is attempted only when Windows reports the link
     ///    as connected; a sleeping keyboard makes that query block for seconds and
-    ///    then fail. Otherwise the provider uses the value Windows already cached
-    ///    - the same one Settings displays - and marks the card "蓝牙（缓存）" in
-    ///    DeviceReading.Detail. A cached value is never labelled as live. When
-    ///    neither works, Read() returns no percentage and an error.
+    ///    then fail. When there is no live link the cached value is not reported
+    ///    at all: Read() returns Online = false with no percentage, and the card
+    ///    says "设备未连接". Detail is always the transport ("蓝牙"), never a
+    ///    connection or freshness state.
     /// </summary>
     public class BluetoothBatteryProvider : IDeviceProvider
     {
@@ -140,15 +140,15 @@ namespace Voltide.Providers
                 // not be presented as a live discharge.
                 if (g.FromCache)
                 {
+                    // No live link: the cached value is not a current reading, so
+                    // do not report it. This is "not connected", not "asleep" -
+                    // Windows cannot tell us which, and the card says the honest
+                    // one. Detail stays the transport ("蓝牙"); the connection
+                    // state belongs to the status line.
                     r.Online = false;
-                    r.Sleeping = true;
+                    r.Sleeping = false;
                     r.Percent = null;
-                    r.Detail = "蓝牙（未连接）";
                     r.Error = "蓝牙未连接，缓存值不展示";
-                }
-                else if (g.Percent.HasValue)
-                {
-                    r.Detail = "蓝牙（实时）";
                 }
 
                 if (g.Percent.HasValue)
