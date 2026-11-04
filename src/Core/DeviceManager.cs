@@ -26,6 +26,9 @@ namespace Voltide.Core
         public DeviceManager()
         {
             _providers.Add(new LogitechProvider());
+            // AULA dongles share 3554:FA09 with MCHOSE; register first so the
+            // more specific fingerprint wins (see AulaProvider header).
+            _providers.Add(new AulaProvider());
             _providers.Add(new MchoseProvider());
             _providers.Add(new MchoseK7MouseProvider());
             _providers.Add(new MchoseA5MouseProvider());
@@ -79,6 +82,12 @@ namespace Voltide.Core
                 catalog = new List<HidDeviceInfo>();
             }
 
+            // Several brands share one USB id (AULA and MCHOSE both ship
+            // 3554:FA09 receivers). Providers are ordered most-specific-first,
+            // so the first one to claim an interface path wins and later
+            // providers cannot add a second card for the same device.
+            HashSet<string> claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (IDeviceProvider p in _providers)
             {
                 List<DeviceInfo> devices;
@@ -93,6 +102,8 @@ namespace Voltide.Core
 
                 foreach (DeviceInfo d in devices)
                 {
+                    if (!string.IsNullOrEmpty(d.HidPath) && !claimed.Add(d.HidPath)) continue;
+
                     DeviceReading r;
                     try
                     {
