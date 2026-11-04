@@ -38,6 +38,11 @@ namespace Voltide.Providers
     /// appears to give a coarse level, not a precise percentage. Whether it
     /// steps 100/75/50/25 is still unverified (KI-13).
     ///
+    /// Wired mode: the keyboard re-enumerates as 258A:010C and the wired
+    /// channel has no battery command at all. The card then keeps the device
+    /// online with no percentage and says "USB 有线 · 仅充电状态"; charging is
+    /// inferred from the cable, so ChargingKnown stays false.
+    ///
     /// Isolation: the official AULA driver cannot tell AULA and MCHOSE
     /// dongles apart either (both are 3554:FA09 "2.4G Wireless Receiver").
     /// This provider therefore requires the extra vendor feature collection
@@ -67,13 +72,13 @@ namespace Voltide.Providers
 
             HidDeviceInfo channel = null;
             bool hasVendorFeature = false;
-            bool wiredKeyboardPresent = false;
+            HidDeviceInfo wiredKeyboard = null;
 
             foreach (HidDeviceInfo h in catalog)
             {
                 if (h.VendorId == WiredVid && h.ProductId == WiredPid)
                 {
-                    wiredKeyboardPresent = true;
+                    if (wiredKeyboard == null) wiredKeyboard = h;
                     continue;
                 }
 
@@ -88,26 +93,29 @@ namespace Voltide.Providers
                     hasVendorFeature = true;
             }
 
-            if (channel == null || !hasVendorFeature) return found;
+            HidDeviceInfo dongle = (channel != null && hasVendorFeature) ? channel : null;
+            if (dongle == null && wiredKeyboard == null) return found;
+
+            // Wired mode re-enumerates the keyboard as 258A:010C. The card is
+            // still keyed to the dongle path when the dongle is plugged in, so
+            // the same-path dedup in DeviceManager keeps MchoseProvider away
+            // from the receiver; without a dongle the wired collection supplies
+            // the path, so a cable-only setup still gets a card.
+            HidDeviceInfo source = dongle != null ? dongle : wiredKeyboard;
 
             DeviceInfo d = new DeviceInfo();
-            d.Id = string.Format("aula-{0:X4}:{1:X4}", channel.VendorId, channel.ProductId);
+            d.Id = string.Format("aula-{0:X4}:{1:X4}", source.VendorId, source.ProductId);
             d.Brand = "AULA";
             d.Model = "F87 Pro";
             d.Name = "AULA F87 Pro";
             d.Kind = DeviceKind.Keyboard;
-            d.VendorId = channel.VendorId;
-            d.ProductId = channel.ProductId;
-            d.HidPath = channel.Path;
+            d.VendorId = source.VendorId;
+            d.ProductId = source.ProductId;
+            d.HidPath = source.Path;
             d.ProviderName = Name;
 
-            // In wired mode the keyboard re-enumerates as 258A:010C while the
-            // dongle stays plugged in, so the RF link is down and 0x4A times
-            // out. The card is still claimed here on purpose: that hides it
-            // behind the same-path dedup in DeviceManager instead of letting
-            // MchoseProvider adopt the receiver and show a grey "asleep" card.
-            // Read() then reports the wired transport with no percentage.
-            if (wiredKeyboardPresent) _wired.Add(d.Id);
+            // Read() turns this into the wired "charging only" reading.
+            if (wiredKeyboard != null) _wired.Add(d.Id);
 
             found.Add(d);
             return found;
