@@ -300,6 +300,11 @@ namespace Voltide.Providers
             r.Level = BatteryMath.FromPercent(percent.Value);
             r.Detail = "XInput 四档";
             r.Raw = "type=" + info.BatteryType + " level=" + info.BatteryLevel;
+            // XInput exposes no charge flag. Type 2/3 means "runs on a
+            // battery", not "is discharging": a third-party pad can charge
+            // over USB while still reporting type 2/3, so the card must say
+            // the state is unknown instead of claiming a discharge.
+            r.ChargingKnown = false;
             return r;
         }
 
