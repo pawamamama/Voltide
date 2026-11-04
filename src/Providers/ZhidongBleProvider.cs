@@ -352,6 +352,13 @@ namespace Voltide.Providers
                 ? Failure("设备路径为空")
                 : ReadOnce(device, wired);
 
+            // This provider claims the XInput card when a single pad is live,
+            // so a bare failure (neither online nor sleeping) would remove the
+            // pad's only card while it is still connected over USB/XInput. Mark
+            // the failed read as asleep so the card keeps its last value; the
+            // wired override below turns it online again when the cable is in.
+            if (!reading.Online && !reading.Sleeping) reading.Sleeping = true;
+
             // The cable is ground truth for external power even when the BLE
             // query fails; never let a failed read fall back to "discharging".
             if (wired)
