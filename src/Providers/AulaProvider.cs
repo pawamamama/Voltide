@@ -30,13 +30,13 @@ namespace Voltide.Providers
     /// 64 (100%). Commands 0x15/0x54/0x1A used by the official AULA driver
     /// are rejected by this dongle; only the 0x13 family works.
     ///
-    /// 0x4A stays pinned at 100 even after an hour of RGB use. The 0x44
-    /// status block answers with 10 packets (`13 44 0A seq len payload ...`);
-    /// the last packet (sequence 9) carries two payload bytes and the first
-    /// one read 0x5A (90%) under the same conditions. The provider therefore
-    /// prefers 0x44 packet 9 byte 5 when 0x4A says 100. That offset is
-    /// inferred from live frames, not confirmed by the vendor tool, so the
-    /// card labels it "状态块". See docs/bugs/known-issues.md KI-13.
+    /// 0x4A has only ever answered 100 on this dongle. 0x44 returns a 10-packet
+    /// configuration block (lighting and key settings); a 30-minute RGB
+    /// discharge left every byte identical, including the `5A A5` tail, so it
+    /// is NOT a battery gauge. It was briefly used as one and removed. The
+    /// provider therefore trusts 0x4A only and labels it "档位": the firmware
+    /// appears to give a coarse level, not a precise percentage. Whether it
+    /// steps 100/75/50/25 is still unverified (KI-13).
     ///
     /// Isolation: the official AULA driver cannot tell AULA and MCHOSE
     /// dongles apart either (both are 3554:FA09 "2.4G Wireless Receiver").
@@ -54,9 +54,6 @@ namespace Voltide.Providers
         private const ushort WiredPid = 0x010C;
         private const byte ReportId = 0x13;
         private const byte CmdBattery = 0x4A;
-        private const byte CmdStatus = 0x44;
-        private const int StatusBatterySeq = 9;
-        private const int StatusPayloadIndex = 5;
 
         public string Name { get { return "AULA HID"; } }
 
@@ -187,28 +184,9 @@ namespace Voltide.Providers
                     r.Level = BatteryMath.FromPercent(level);
                     r.Online = true;
                     r.Charging = charging;
-                    r.Detail = "2.4G";
-
-                    // 0x4A stays pinned at 100 on this dongle even after hours
-                    // of RGB use. The 0x44 status block carries a second level
-                    // (packet 9, first payload byte); use it when it is a
-                    // plausible percentage. This offset is inferred rather
-                    // than confirmed by the vendor tool, hence the label.
-                    if (level >= 100)
-                    {
-                        // Release the 0x4A handle before opening the status one.
-                        s.Dispose();
-
-                        int statusLevel;
-                        if (TryReadStatusBattery(d.HidPath, out statusLevel) &&
-                            statusLevel > 0 && statusLevel < 100)
-                        {
-                            r.Percent = statusLevel;
-                            r.Level = BatteryMath.FromPercent(statusLevel);
-                            r.Detail = "2.4G · 状态块";
-                            r.Raw = r.Raw + " | 44=" + statusLevel;
-                        }
-                    }
+                    // The firmware appears to report a coarse level here, not a
+                    // precise percentage; 0x44 is a static config block.
+                    r.Detail = "2.4G · 档位";
                 }
             }
             catch (Exception ex)
@@ -217,51 +195,6 @@ namespace Voltide.Providers
             }
 
             return r;
-        }
-
-        /// <summary>
-        /// Sends 0x44 (read the status block) and returns the level carried by
-        /// sequence 9, the last packet. Returns false when that packet does not
-        /// arrive or its checksum is wrong.
-        /// </summary>
-        private static bool TryReadStatusBattery(string path, out int percent)
-        {
-            percent = 0;
-
-            byte[] cmd = new byte[20];
-            cmd[0] = ReportId;
-            cmd[1] = CmdStatus;
-            cmd[2] = 0x01;
-            cmd[3] = 0x00;
-            cmd[19] = Checksum(cmd);
-
-            // A fresh handle is what worked in the probe; the dongle ignores
-            // 0x44 when it is sent on the handle that just answered 0x4A.
-            using (HidSession s = new HidSession(path, 20, 20))
-            {
-                s.Flush(50);
-                if (!s.SetOutputReport(cmd)) return false;
-
-                System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-                while (clock.ElapsedMilliseconds < 1500)
-                {
-                    int remaining = 1500 - (int)clock.ElapsedMilliseconds;
-                    byte[] p = s.Read(Math.Max(1, remaining));
-                    if (p == null) break;
-
-                    if (p.Length != 20 || p[0] != ReportId || p[1] != CmdStatus) continue;
-                    if (p[2] != 0x0A || p[3] != StatusBatterySeq) continue;
-                    // The last packet carries only two bytes, so its length
-                    // byte is 0x02 while the earlier packets carry 0x0E.
-                    if (p[4] < 1 || p.Length <= StatusPayloadIndex) continue;
-                    if (p[19] != Checksum(p)) continue;
-
-                    percent = p[StatusPayloadIndex];
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private static byte Checksum(byte[] buf)

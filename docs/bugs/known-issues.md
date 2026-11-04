@@ -181,7 +181,7 @@
 
 ## KI-12 — Xbox-compatible pad over Bluetooth exposes no battery to Windows
 
-- **Status:** Open — protocol identified, hardware verification pending
+- **Status:** Open — protocol verified on hardware, implementation pending
 - **Area:** `src/Providers/XInputProvider.cs`
 - **Symptom:** A Bluetooth pad stays on screen as connected but shows
   "电量不可读" with no percentage.
@@ -192,24 +192,28 @@
   XInput returns `BATTERY_TYPE_DISCONNECTED` (type 0) for Bluetooth pads.
 - **Impact:** Windows standard APIs cannot read it. The phone app's ~58% comes
   from the vendor service.
-- **Mitigation:** The official Android app was decompiled (Flutter/blutter);
-  the vendor service is `0xFF00` (`0xFF01` write, `0xFF02` notify). Query frame
-  `03 87 00`, reply byte 3 is the percentage. This still needs a successful
-  write + notification capture on the real pad before it can be implemented.
+- **Mitigation:** The vendor service is `0xFF00` (`0xFF01` write, `0xFF02`
+  notify). Query frame `03 87 00`; reply `04 87 <percent> <sn>`, byte 3 is the
+  percentage. Verified on hardware. Implementation plan is roadmap P0:
+  connect on demand, write the query, wait for one notification, disconnect.
+  Do not keep a persistent BLE link or reuse a stale value.
 - **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.
 
 ## KI-13 — AULA status-block battery offset is inferred
 
-- **Status:** Unverified
+- **Status:** Resolved — `0x44` is not a battery gauge
 - **Area:** `src/Providers/AulaProvider.cs`
-- **Symptom:** `0x4A` stays at 100% even after an hour of RGB use; the card may
-  show a lower value taken from the `0x44` status block instead.
-- **Cause:** `0x44` answers with 10 packets (`13 44 0A seq len payload ...`).
-  Packet 9 carries two payload bytes and its first byte read `0x5A` (90%) while
-  `0x4A` said 100. The vendor tool has no battery page, so this offset could
-  not be confirmed against it.
-- **Impact:** If that byte is not a percentage, the card shows a plausible but
-  wrong value, labelled "2.4G · 状态块".
-- **Mitigation:** Watch the value over a known discharge cycle. If it does not
-  fall, remove the `0x44` path and fall back to `0x4A`.
+- **Symptom:** `0x4A` stays at 100% even after RGB use; an earlier version
+  showed 90% taken from the `0x44` block.
+- **Cause:** `0x44` answers with 10 packets of configuration data. After a
+  30-minute RGB discharge every packet was byte-identical, including the
+  `5A A5` tail, so that byte is static and cannot be a battery level. The
+  `0x44` path has been removed.
+- **Impact:** `0x4A` is the only battery field. It has only ever answered 100;
+  the card now labels it "2.4G · 档位" because the firmware appears to report a
+  coarse level, not a precise percentage. Whether it steps 100/75/50/25 is
+  still unverified.
+- **Mitigation:** Observe `0x4A` over a long discharge. If it drops to
+  75/50/25, record it as a level; if it never moves, document that the firmware
+  only reports full.
 - **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.
