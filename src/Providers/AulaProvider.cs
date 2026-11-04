@@ -104,7 +104,9 @@ namespace Voltide.Providers
             HidDeviceInfo source = dongle != null ? dongle : wiredKeyboard;
 
             DeviceInfo d = new DeviceInfo();
-            d.Id = string.Format("aula-{0:X4}:{1:X4}", source.VendorId, source.ProductId);
+            // One stable id across transports: switching between 2.4G and USB
+            // must not fade one card out and a second one in.
+            d.Id = "aula-f87pro";
             d.Brand = "AULA";
             d.Model = "F87 Pro";
             d.Name = "AULA F87 Pro";
