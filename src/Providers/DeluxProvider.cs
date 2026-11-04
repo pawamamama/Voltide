@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Win32;
 using Voltide.Core;
 using Voltide.Interop;
 
@@ -90,6 +91,12 @@ namespace Voltide.Providers
         private static readonly object _historyLock = new object();
         private static readonly Dictionary<string, int> _lastDischarge =
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        // The wired transport has no real gauge, so the last discharging value
+        // must survive a Voltide restart to be useful when the mouse is plugged
+        // in before the app starts. HKCU only; no admin rights, no files.
+        private const string RegistryPath = @"Software\Voltide\Delux";
+        private const string LastDischargeValue = "LastDischarge";
 
         // Link heartbeat: 04 AA 00 AA ... FF (up) / 00 (down) every ~340 ms.
         private const byte HeartbeatMarker = 0xAA;
@@ -270,9 +277,23 @@ namespace Voltide.Providers
 
         private static void RememberDischarge(string id, int percent)
         {
+            if (percent < 0 || percent > 100) return;
+
             lock (_historyLock)
             {
                 _lastDischarge[id] = percent;
+            }
+
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(RegistryPath))
+                {
+                    if (key != null) key.SetValue(LastDischargeValue, percent, RegistryValueKind.DWord);
+                }
+            }
+            catch
+            {
+                // The in-memory value still works for this process.
             }
         }
 
@@ -280,8 +301,38 @@ namespace Voltide.Providers
         {
             lock (_historyLock)
             {
-                return _lastDischarge.TryGetValue(id, out percent);
+                if (_lastDischarge.TryGetValue(id, out percent)) return true;
             }
+
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RegistryPath, false))
+                {
+                    if (key != null)
+                    {
+                        object raw = key.GetValue(LastDischargeValue);
+                        if (raw != null)
+                        {
+                            percent = Convert.ToInt32(raw);
+                            if (percent >= 0 && percent <= 100)
+                            {
+                                lock (_historyLock)
+                                {
+                                    _lastDischarge[id] = percent;
+                                }
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Unreadable history is the same as no history.
+            }
+
+            percent = 0;
+            return false;
         }
 
         /// <summary>All payload bytes zero: the receiver has no reading yet.</summary>
