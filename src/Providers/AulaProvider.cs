@@ -184,8 +184,13 @@ namespace Voltide.Providers
 
                     int level;
                     bool charging;
-                    if (!TryParseBattery(resp, out level, out charging))
+                    bool chargingKnown;
+                    if (!TryParseBattery(resp, out level, out charging, out chargingKnown))
                     {
+                        // The dongle answered, so the device is online; only the
+                        // frame was unusable. Keep the card and report "no
+                        // reading" instead of letting it vanish.
+                        r.Online = true;
                         r.Error = "电量回复无效";
                         return r;
                     }
@@ -194,6 +199,7 @@ namespace Voltide.Providers
                     r.Level = BatteryMath.FromPercent(level);
                     r.Online = true;
                     r.Charging = charging;
+                    r.ChargingKnown = chargingKnown;
                     // The firmware appears to report a coarse level here, not a
                     // precise percentage; 0x44 is a static config block.
                     r.Detail = "2.4G · 档位";
@@ -214,10 +220,12 @@ namespace Voltide.Providers
             return (byte)(sum & 0xFF);
         }
 
-        private static bool TryParseBattery(byte[] frame, out int percent, out bool charging)
+        private static bool TryParseBattery(
+            byte[] frame, out int percent, out bool charging, out bool chargingKnown)
         {
             percent = 0;
             charging = false;
+            chargingKnown = false;
 
             if (frame == null || frame.Length != 20) return false;
             if (frame[0] != ReportId || frame[1] != CmdBattery) return false;
@@ -228,8 +236,13 @@ namespace Voltide.Providers
             percent = frame[5];
 
             // Same bit field as MCHOSE: low nibble = full status,
-            // high nibble = charge status. Only 0/1 are confirmed.
-            charging = (frame[6] >> 4) == 1;
+            // high nibble = charge status. Only 0 (not charging) and 1
+            // (charging) were confirmed on hardware. Any other value means
+            // the firmware said something we cannot verify, so the card must
+            // show "充电状态未知" instead of claiming the device is discharging.
+            int chargeStatus = frame[6] >> 4;
+            charging = chargeStatus == 1;
+            chargingKnown = chargeStatus == 0 || chargeStatus == 1;
             return true;
         }
 
@@ -251,7 +264,8 @@ namespace Voltide.Providers
 
                 int percent;
                 bool charging;
-                if (TryParseBattery(p, out percent, out charging)) return p;
+                bool chargingKnown;
+                if (TryParseBattery(p, out percent, out charging, out chargingKnown)) return p;
 
                 invalid = p;
             }
