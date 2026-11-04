@@ -29,13 +29,16 @@ namespace Voltide.Providers
     /// are cached for SuccessCacheSeconds so a normal refresh loop does not keep
     /// a BLE link (or a second connection attempt) alive during gameplay.
     ///
-    /// Known limitation: the same physical controller is already reported by
-    /// XInputProvider. Registering this provider as-is produces a second card
-    /// until the percentage is merged into the XInput card.
+    /// Card identity: the same physical pad is already reported by XInputProvider.
+    /// When exactly one XInput slot is active, this provider claims that slot's
+    /// HidPath, so DeviceManager keeps one card and the BLE percentage lands on
+    /// it. With two or more pads there is no honest mapping, so it stays a
+    /// separate BLE card instead of guessing.
     /// </summary>
     public class ZhidongBleProvider : IDeviceProvider
     {
         private const int ScanTimeoutMs = 2500;
+        private const int ScanMissSeconds = 20;
         private const int OpenTimeoutMs = 4000;
         private const int GattTimeoutMs = 4000;
         private const int NotifyTimeoutMs = 1500;
@@ -62,6 +65,7 @@ namespace Voltide.Providers
         private readonly object _scanLock = new object();
         private ControllerAddress _known;
         private DateTime _knownAt = DateTime.MinValue;
+        private DateTime _scanMissAt = DateTime.MinValue;
         private DeviceReading _cached;
         private DateTime _cachedAt = DateTime.MinValue;
         private byte _sequence;
@@ -86,7 +90,13 @@ namespace Voltide.Providers
             d.Model = "ZD-S32";
             d.ShortModel = "超级传奇S";
             d.Kind = DeviceKind.Other;
-            d.HidPath = "ble:" + address.Address.ToString("X12");
+            // Claim the XInput card only when the mapping is unambiguous: one
+            // active slot. DeviceManager keeps the first claim per HidPath, so
+            // this merges the percentage into the pad's single card.
+            int slot = SingleActiveXInputSlot();
+            d.HidPath = slot >= 0
+                ? "@xinput:" + slot
+                : "ble:" + address.Address.ToString("X12");
             d.ProviderName = Name;
             found.Add(d);
             return found;
@@ -100,16 +110,44 @@ namespace Voltide.Providers
                 {
                     return _known;
                 }
+                // A miss is cached too: otherwise every refresh blocks for the
+                // full scan timeout while the controller is off.
+                if ((DateTime.Now - _scanMissAt).TotalSeconds < ScanMissSeconds)
+                {
+                    return null;
+                }
             }
 
             ControllerAddress found = ScanForController(ScanTimeoutMs);
-            if (found != null)
+            lock (_scanLock)
             {
-                lock (_scanLock)
+                if (found != null)
                 {
                     _known = found;
                     _knownAt = DateTime.Now;
                 }
+                else
+                {
+                    _scanMissAt = DateTime.Now;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The XInput slot this pad occupies, but only when exactly one slot is
+        /// active. XInput exposes no serial number, so with two pads there is no
+        /// honest mapping; the caller then keeps a separate BLE card.
+        /// </summary>
+        private static int SingleActiveXInputSlot()
+        {
+            int found = -1;
+            for (int slot = 0; slot < 4; slot++)
+            {
+                uint packet;
+                if (!XInputNative.TryGetState(slot, out packet)) continue;
+                if (found >= 0) return -1;
+                found = slot;
             }
             return found;
         }
@@ -155,17 +193,27 @@ namespace Voltide.Providers
             return result.Found ? result : null;
         }
 
-        private static ulong ParseAddress(string path)
+        private static ulong ParseAddress(string id)
         {
-            if (string.IsNullOrEmpty(path) ||
-                !path.StartsWith("ble:", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrEmpty(id)) return 0;
+
+            string text = id;
+            if (text.StartsWith("zd-ble-", StringComparison.OrdinalIgnoreCase))
+            {
+                text = text.Substring(7);
+            }
+            else if (text.StartsWith("ble:", StringComparison.OrdinalIgnoreCase))
+            {
+                text = text.Substring(4);
+            }
+            else
             {
                 return 0;
             }
 
             ulong value;
             bool parsed = ulong.TryParse(
-                path.Substring(4),
+                text,
                 System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture,
                 out value);
@@ -195,84 +243,94 @@ namespace Voltide.Providers
         private DeviceReading ReadOnce(DeviceInfo device)
         {
             BluetoothLEDevice bt = null;
-            GattCharacteristic notify = null;
-            TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs> handler = null;
             bool abandoned = false;
 
             try
             {
-                ulong address = ParseAddress(device.HidPath);
-                if (address == 0)
-                {
-                    return Failure("BLE 地址无效");
-                }
+                string error;
+                bt = OpenDevice(device, ref abandoned, out error);
+                if (bt == null) return Failure(error);
 
-                bool opened;
-                bt = Await(BluetoothLEDevice.FromBluetoothAddressAsync(address),
-                           OpenTimeoutMs, out opened);
-                if (bt == null)
-                {
-                    DeviceReading timeout = Failure("BLE 打开超时");
-                    timeout.Sleeping = true;
-                    return timeout;
-                }
-
-                // Enumerating all services is more reliable than the UUID filter
-                // on a freshly opened BLE link; the filtered call has been seen
-                // to return Success with an empty list.
-                GattDeviceService service = null;
-                string serviceError = null;
-                for (int attempt = 0; attempt < 2 && service == null; attempt++)
-                {
-                    bool servicesDone;
-                    GattDeviceServicesResult services = Await(
-                        bt.GetGattServicesAsync(BluetoothCacheMode.Uncached),
-                        GattTimeoutMs, out servicesDone);
-                    if (!servicesDone) abandoned = true;
-                    if (services == null ||
-                        services.Status != GattCommunicationStatus.Success ||
-                        services.Services == null)
-                    {
-                        serviceError = "服务枚举失败（" + StatusText(services) + "）";
-                    }
-                    else
-                    {
-                        foreach (GattDeviceService candidate in services.Services)
-                        {
-                            if (candidate.Uuid == ServiceUuid)
-                            {
-                                service = candidate;
-                                break;
-                            }
-                        }
-                        if (service == null) serviceError = "未找到 FF00 服务";
-                    }
-                    if (service == null) Thread.Sleep(300);
-                }
-
+                GattDeviceService service = FindVendorService(bt, ref abandoned, out error);
                 if (service == null)
                 {
-                    DeviceReading wrong = Failure(serviceError == null ? "未找到 FF00 服务" : serviceError);
+                    DeviceReading wrong = Failure(error);
                     wrong.Sleeping = true;
                     return wrong;
                 }
 
-                bool writeDone;
-                GattCharacteristic write = AwaitCharacteristic(
-                    service, WriteUuid, out writeDone);
-                if (!writeDone) abandoned = true;
+                return QueryBattery(service, ref abandoned);
+            }
+            catch (Exception ex)
+            {
+                return Failure("BLE 读取失败：" + Describe(ex));
+            }
+            finally
+            {
+                DisposeDevice(bt, abandoned);
+            }
+        }
 
-                bool notifyDone;
-                notify = AwaitCharacteristic(service, NotifyUuid, out notifyDone);
-                if (!notifyDone) abandoned = true;
+        private static BluetoothLEDevice OpenDevice(
+            DeviceInfo device, ref bool abandoned, out string error)
+        {
+            error = "BLE 地址无效";
+            ulong address = ParseAddress(device.Id);
+            if (address == 0) return null;
 
-                if (write == null || notify == null)
+            bool opened;
+            BluetoothLEDevice bt = Await(
+                BluetoothLEDevice.FromBluetoothAddressAsync(address),
+                OpenTimeoutMs, out opened);
+            if (!opened) abandoned = true;
+            if (bt == null) error = "BLE 打开超时";
+            return bt;
+        }
+
+        /// <summary>
+        /// Enumerating all services is more reliable than the UUID filter on a
+        /// freshly opened BLE link; the filtered call has been seen to return
+        /// Success with an empty list.
+        /// </summary>
+        private static GattDeviceService FindVendorService(
+            BluetoothLEDevice bt, ref bool abandoned, out string error)
+        {
+            error = "未找到 FF00 服务";
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                bool servicesDone;
+                GattDeviceServicesResult services = Await(
+                    bt.GetGattServicesAsync(BluetoothCacheMode.Uncached),
+                    GattTimeoutMs, out servicesDone);
+                if (!servicesDone) abandoned = true;
+
+                if (services != null &&
+                    services.Status == GattCommunicationStatus.Success &&
+                    services.Services != null)
                 {
-                    return Failure("未找到 FF01/FF02 特征");
+                    foreach (GattDeviceService candidate in services.Services)
+                    {
+                        if (candidate.Uuid == ServiceUuid) return candidate;
+                    }
                 }
+                else
+                {
+                    error = "服务枚举失败（" + StatusText(services) + "）";
+                }
+                Thread.Sleep(300);
+            }
+            return null;
+        }
 
-                NotifySink sink = new NotifySink();
-                handler = delegate(GattCharacteristic sender, GattValueChangedEventArgs e)
+        private DeviceReading QueryBattery(GattDeviceService service, ref bool abandoned)
+        {
+            GattCharacteristic write = AwaitCharacteristic(service, WriteUuid, ref abandoned);
+            GattCharacteristic notify = AwaitCharacteristic(service, NotifyUuid, ref abandoned);
+            if (write == null || notify == null) return Failure("未找到 FF01/FF02 特征");
+
+            NotifySink sink = new NotifySink();
+            TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs> handler =
+                delegate(GattCharacteristic sender, GattValueChangedEventArgs e)
                 {
                     byte[] data = new byte[e.CharacteristicValue.Length];
                     using (DataReader reader = DataReader.FromBuffer(e.CharacteristicValue))
@@ -281,59 +339,73 @@ namespace Voltide.Providers
                     }
                     sink.Frame = data;
                 };
-                notify.ValueChanged += handler;
 
-                bool subscribed;
-                GattCommunicationStatus sub = Await(
-                    notify.WriteClientCharacteristicConfigurationDescriptorAsync(
-                        GattClientCharacteristicConfigurationDescriptorValue.Notify),
-                    GattTimeoutMs, out subscribed);
-                if (!subscribed) abandoned = true;
-                if (sub != GattCommunicationStatus.Success)
-                {
-                    return Failure("订阅 FF02 失败（" + sub + "）");
-                }
-
-                byte sn = NextSequence();
-                byte[] frame = new byte[] { 0x03, BatteryCommand, sn };
-                bool written;
-                GattCommunicationStatus writeStatus = AwaitWrite(
-                    write.WriteValueWithResultAsync(ToBuffer(frame),
-                        GattWriteOption.WriteWithoutResponse),
-                    GattTimeoutMs, out written);
-                if (!written) abandoned = true;
-                if (writeStatus != GattCommunicationStatus.Success)
-                {
-                    return Failure("写入电量查询失败（" + writeStatus + "）");
-                }
-
-                for (int waited = 0; waited < NotifyTimeoutMs && sink.Frame == null; waited += 50)
-                {
-                    Thread.Sleep(50);
-                }
-
-                return Parse(sink.Frame);
-            }
-            catch (Exception ex)
+            notify.ValueChanged += handler;
+            try
             {
-                return Failure("BLE 读取失败：" + Describe(ex));
+                return SubscribeAndQuery(notify, write, sink, ref abandoned);
             }
             finally
             {
-                if (notify != null && handler != null)
-                {
-                    try { notify.ValueChanged -= handler; } catch { }
-                }
-                // Skipping Dispose after a timed-out WinRT call is deliberate:
-                // disposing with an operation in flight blocked for 40 s+.
-                if (bt != null && !abandoned)
-                {
-                    try { bt.Dispose(); } catch { }
-                }
+                try { notify.ValueChanged -= handler; } catch { }
             }
         }
 
-        private static DeviceReading Parse(byte[] frame)
+        private DeviceReading SubscribeAndQuery(
+            GattCharacteristic notify, GattCharacteristic write, NotifySink sink,
+            ref bool abandoned)
+        {
+            bool subscribed;
+            GattCommunicationStatus sub = Await(
+                notify.WriteClientCharacteristicConfigurationDescriptorAsync(
+                    GattClientCharacteristicConfigurationDescriptorValue.Notify),
+                GattTimeoutMs, out subscribed);
+            if (!subscribed) abandoned = true;
+            if (sub != GattCommunicationStatus.Success)
+            {
+                return Failure("订阅 FF02 失败（" + sub + "）");
+            }
+
+            byte sn = NextSequence();
+            byte[] frame = new byte[] { 0x03, BatteryCommand, sn };
+            bool written;
+            GattCommunicationStatus writeStatus = AwaitWrite(
+                write.WriteValueWithResultAsync(ToBuffer(frame),
+                    GattWriteOption.WriteWithoutResponse),
+                GattTimeoutMs, out written);
+            if (!written) abandoned = true;
+            if (writeStatus != GattCommunicationStatus.Success)
+            {
+                return Failure("写入电量查询失败（" + writeStatus + "）");
+            }
+
+            for (int waited = 0; waited < NotifyTimeoutMs && sink.Frame == null; waited += 50)
+            {
+                Thread.Sleep(50);
+            }
+            return Parse(sink.Frame, sn);
+        }
+
+        /// <summary>
+        /// A timed-out WinRT call must not block the refresh thread: disposing
+        /// with an operation in flight blocked for 40 s+ in testing. Hand that
+        /// dispose to the pool so the BLE link is still released.
+        /// </summary>
+        private static void DisposeDevice(BluetoothLEDevice bt, bool abandoned)
+        {
+            if (bt == null) return;
+            if (!abandoned)
+            {
+                try { bt.Dispose(); } catch { }
+                return;
+            }
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { bt.Dispose(); } catch { }
+            });
+        }
+
+        private static DeviceReading Parse(byte[] frame, byte expectedSequence)
         {
             if (frame == null) return Failure("未收到电量回复（手柄可能已休眠）");
 
@@ -345,6 +417,14 @@ namespace Voltide.Providers
             if (frame.Length < 3 || frame[1] != BatteryCommand)
             {
                 r.Error = "回复帧格式不符";
+                return r;
+            }
+
+            // The device echoes the sequence byte. Rejecting a stale reply keeps
+            // a late answer from an earlier query from being read as this one.
+            if (frame.Length >= 4 && frame[3] != expectedSequence)
+            {
+                r.Error = "回复序号不匹配";
                 return r;
             }
 
@@ -421,13 +501,15 @@ namespace Voltide.Providers
         }
 
         private static GattCharacteristic AwaitCharacteristic(
-            GattDeviceService service, Guid uuid, out bool completed)
+            GattDeviceService service, Guid uuid, ref bool abandoned)
         {
-            completed = false;
             Task<GattCharacteristicsResult> task =
                 service.GetCharacteristicsForUuidAsync(uuid, BluetoothCacheMode.Uncached).AsTask();
-            if (!task.Wait(GattTimeoutMs)) return null;
-            completed = true;
+            if (!task.Wait(GattTimeoutMs))
+            {
+                abandoned = true;
+                return null;
+            }
             GattCharacteristicsResult result = task.Result;
             if (result.Status != GattCommunicationStatus.Success ||
                 result.Characteristics == null || result.Characteristics.Count == 0)
