@@ -155,12 +155,16 @@ namespace Voltide.Providers
 
                     int mode = modeResp[PayloadIndex];
                     if (mode < 0 || mode > 3) mode = 1;
-                    wired = wired || mode == 0;
 
                     // Detail names the transport, nothing else. The Node 75
-                    // dongle answers the mode probe with 0 even in wireless mode,
-                    // so the PID decides before the reply does.
-                    r.Detail = IsDongle(device) ? "2.4G" : ModeText(mode);
+                    // dongle answers the mode probe with 0 even in wireless
+                    // mode, so the PID decides before the reply does - and a 0
+                    // from a dongle must not be read as "the cable is in" and
+                    // turned into an inferred charging state.
+                    bool dongle = IsDongle(device);
+                    if (!dongle && mode == 0) wired = true;
+
+                    r.Detail = dongle ? "2.4G" : ModeText(mode);
 
                     bool sent2 = false;
                     ushort battOffset = (ushort)(mode * ModeBlockSize + BatteryInBlock);
@@ -169,8 +173,14 @@ namespace Voltide.Providers
                     if (batt == null)
                     {
                         // The keyboard answered the mode probe, so it is awake;
-                        // only the battery read failed.
+                        // only the battery read failed. On the cable the card
+                        // can still say "充电中 · 读不到".
                         r.Online = true;
+                        if (wired)
+                        {
+                            r.Charging = true;
+                            r.ChargingKnown = false;
+                        }
                         r.Error = sent2 ? "电量读取失败" : "发送失败（设备被占用？）";
                         return r;
                     }
@@ -189,6 +199,11 @@ namespace Voltide.Providers
                     {
                         r.Online = true;
                         r.Percent = null;
+                        if (wired)
+                        {
+                            r.Charging = true;
+                            r.ChargingKnown = false;
+                        }
                         r.Error = pct <= 0 ? "电量不可读（该通道返回空值）" : "读数异常";
                         return r;
                     }
