@@ -100,6 +100,11 @@
   (`0x04`) but the battery command (`0x05`, offset `profile * 64 + 32`) returns
   an all-zero payload. Windows Settings shows no percentage in these modes
   either; only Bluetooth mode exposes a battery value.
+- **Evidence (2026-11-04):** Reading the whole profile block (`0x05`, offset
+  `profile * 64`, lengths 56 + 8) returns all zeros on both interfaces
+  (`19F5:2620` dongle and `19F5:1030` wired) while charging with the cable
+  plugged in, and again after unplugging in 2.4G mode. No byte differs between
+  the two states, so there is no charge flag to read.
 - **Cause:** The Node 75 firmware does not populate the Air/Halo profile block
   that `NuphyProvider` was written against. The HID interfaces `mi_00` /
   `mi_01` / `mi_02` are claimed by Windows (`CreateFile` fails with error 5),

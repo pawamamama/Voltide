@@ -74,12 +74,49 @@ compiler (CS1545 / explicit accessor CS0571). It is not needed for a charge
 flag: the characteristic only carries the percentage, and it did not notify
 while charging at a constant 100%.
 
-## 2.4G HID — pending
+## 2.4G HID — captured in charging and idle states
 
-Not captured yet. The keyboard is currently in Bluetooth mode; switching it to
-2.4G with the cable still plugged in is a physical user action. The plan is to
-capture the 65-byte battery reply in 2.4G while charging, then repeat with the
-cable unplugged, and diff the frames for a charge byte.
+Captured with a probe that sends the same 65-byte frames as `NuphyProvider`,
+but reads the whole profile block instead of one byte.
+
+### Charging (2.4G selected, USB cable plugged in)
+
+Two 65-byte configuration interfaces appear:
+
+| PID | Product string | Interface |
+|---|---|---|
+| `19F5:2620` | `Node 75 LP Dongle` | `mi_03` |
+| `19F5:1030` | `Node 75 LP` | `mi_03` |
+
+Both answer identically:
+
+```
+mode  reply : 00 AA 04 FF 10 10 00 ...            -> profile = 0 (wired)
+block 0..55 : 00 AA 05 FF 38 38 00 00 ...         -> payload all 00
+block 56..63: 00 AA 05 FF 40 08 38 00 00 ...      -> payload all 00
+read +32, 1B: 00 AA 05 FF 21 01 20 00 00 ...      -> 00
+```
+
+The mode byte says `0` (wired) even on the dongle interface, because plugging
+the cable switches the keyboard to wired mode.
+
+### After unplugging (2.4G wireless)
+
+Only the dongle interface (`19F5:2620`) remains. Same replies:
+
+```
+mode  reply : 00 AA 04 FF 10 10 00 ...            -> profile = 0
+block 0..55 : 00 AA 05 FF 38 38 00 00 ...         -> payload all 00
+block 56..63: 00 AA 05 FF 40 08 38 00 00 ...      -> payload all 00
+```
+
+### Conclusion
+
+The whole 64-byte profile block is zero in both states. There is no battery
+byte and no charge byte to compare. The Node 75 does not implement the Air/Halo
+profile layout on this channel (KI-07); therefore 2.4G cannot contribute a
+charge state, and the earlier `Charging = wired || pct >= 100` was inference
+only.
 
 ## Change
 
