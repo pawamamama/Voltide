@@ -275,12 +275,15 @@ namespace Voltide.Providers
 
             if (info.BatteryType == 1)
             {
-                // Wired: the pad runs off the cable. XInput has no charge flag,
-                // and a cable is the closest thing to one.
-                r.Percent = 100;
-                r.Level = BatteryLevel.Full;
+                // Wired: the pad runs off the cable. XInput reports no charge
+                // level at all, so 100% would be an invented number. Keep the
+                // percentage unknown and let the card say "充电中 · 读不到";
+                // a cable is evidence of external power, not of a full cell.
+                r.Percent = null;
+                r.Level = BatteryLevel.Unknown;
                 r.Charging = true;
-                r.Detail = "XInput 有线";
+                r.ChargingKnown = false;
+                r.Detail = "XInput 有线 · 充电中";
                 r.Raw = "type=1 level=" + info.BatteryLevel;
                 return r;
             }

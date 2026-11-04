@@ -1,0 +1,83 @@
+# REPORT · 2026-11-04 · 手柄状态语义对齐
+
+## 结论
+
+完成。已合并 `ebe53f3`；`BatteryType==1` 不再编造 100%，改为
+`Percent=null / Charging=true / ChargingKnown=false / Detail=XInput 有线 · 充电中`。
+ZD 卡在 BLE 可达时显示 live 百分比并保持 `ChargingKnown=false`；两卡合并为一张。
+
+## 根因
+
+- `ebe53f3` 只修了 UI 层（`ChargingKnown=false` 显示「充电状态未知」）。
+- `XInputProvider` 的 `BatteryType==1` 分支仍返回 `Percent=100`，
+  把一个「有线」占位值当成真实满电，导致有线卡片出现假的 100%。
+
+## 改动清单
+
+| 文件 | 改了什么 | 行数变化 |
+|---|---|---|
+| `src/Providers/XInputProvider.cs` | type 1：去掉 100%，改为 null + 充电推断 + 新 Detail | +9 / -6 |
+| `src/Providers/ZhidongBleProvider.cs` | 无线失败时 Detail 补 `BLE 无线` | +4 / -1 |
+| `src/UI/CardRenderer.cs` | 合入 `ebe53f3`（未知充电态文案） | +1 |
+| `docs/logs/2026-11-04-zd-s32-battery.md` | 状态语义记录 | +8 |
+| `docs/sessions/2026-11-04-zd-s32-state-semantics/` | PROMPT + REPORT | 新增 |
+
+## 证据
+
+合并后构建：
+
+```
+GUI  -> ...\Voltide.exe  (157,696 bytes)
+Test -> ...\Voltide-Test.exe  (157,696 bytes)
+```
+
+直接读取两个 provider 的返回值（反射，绕开 UI）：
+
+```
+ZD     pct=87  chg=True  known=False  sleeping=False  detail=BLE 有线充电
+XInput pct=    chg=True  known=False  detail=XInput 有线 · 充电中  raw=type=1 level=3
+```
+
+`--test` BLE 可达时：
+
+```
+name    : 致动超级传奇S
+percent : 87%
+charging: True
+detail  : BLE 有线充电
+raw     : 04 87 57 01
+```
+
+## 门禁数字
+
+- 构建：成功
+- 语义：XInput type 1 `Percent=null`、`ChargingKnown=false`，不再出现 100%
+- 合并：单卡、BLE 百分比优先
+- 静态检查：无硬编码地址、无调试输出
+
+## 反证 / 变异测试
+
+未做自动化变异。手工验证：反射直接调用 `XInputProvider.Read`，type 1 返回
+`Percent=null`；合并前同一条路径返回 `100`，差异来自本次改动。
+
+## 未验证项
+
+- 经典 BT / type 0 卡片在拔掉 USB 后的实际显示未在本轮复测（代码路径未改）。
+- UI 最终文案未截图确认；按 `ebe53f3` 逻辑，`ChargingKnown=false` 且有百分比时
+  显示「充电状态未知」。
+- 用户尚未确认本轮之后游戏内手柄/Home 正常。
+- 双手柄多槽未测。
+
+## 遗留
+
+- ZD 卡在有线且 BLE 不应答时显示 null + 充电，不回退到 XInput 的 null 值
+  （两边都是 null，语义一致）。
+- 注册表地址的自动保存本次运行有触发迹象（无地址状态下出现了卡片），
+  但未做隔离验证。
+
+## 建议下一轮 PROMPT 的重点
+
+1. 拔线复测 type 0 的「电量不可读」与卡片保留。
+2. 用户确认游戏/Home。
+3. 若产品希望有线充电卡显示「充电中」而非「充电状态未知」，需要在
+   ChargingKnown 上做明确决策（当前按约定为 false）。

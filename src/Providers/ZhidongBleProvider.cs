@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 using Voltide.Core;
 using Voltide.Interop;
 using Windows.Devices.Bluetooth;
@@ -37,15 +39,18 @@ namespace Voltide.Providers
     /// </summary>
     public class ZhidongBleProvider : IDeviceProvider
     {
-        private const int ScanTimeoutMs = 2500;
+        private const int ScanTimeoutMs = 4000;
         private const int ScanMissSeconds = 20;
         private const int OpenTimeoutMs = 4000;
         private const int GattTimeoutMs = 4000;
-        private const int NotifyTimeoutMs = 1500;
+        private const int NotifyTimeoutMs = 3000;
         private const int SuccessCacheSeconds = 60;
+        private const int ChargingCacheSeconds = 30;
         private const int FailureRetrySeconds = 15;
         private const byte BatteryCommand = 0x87;
         private const int MaxPercent = 100;
+        private const string SettingsKey = @"Software\Voltide";
+        private const string AddressValue = "ZhidongBleAddress";
 
         private static readonly Guid ServiceUuid =
             new Guid("0000ff00-0000-1000-8000-00805f9b34fb");
@@ -79,8 +84,11 @@ namespace Voltide.Providers
             // a short passive advertisement scan is the only way to learn its
             // address. The address is then cached, so normal refreshes do not
             // scan again.
+            int slot = SingleActiveXInputSlot();
+            bool wired = IsWired(catalog, slot);
+
             List<DeviceInfo> found = new List<DeviceInfo>();
-            ControllerAddress address = KnownOrScan();
+            ControllerAddress address = KnownOrScan(wired, slot);
             if (address == null) return found;
 
             DeviceInfo d = new DeviceInfo();
@@ -93,16 +101,16 @@ namespace Voltide.Providers
             // Claim the XInput card only when the mapping is unambiguous: one
             // active slot. DeviceManager keeps the first claim per HidPath, so
             // this merges the percentage into the pad's single card.
-            int slot = SingleActiveXInputSlot();
             d.HidPath = slot >= 0
                 ? "@xinput:" + slot
                 : "ble:" + address.Address.ToString("X12");
+            d.IsCharging = wired;
             d.ProviderName = Name;
             found.Add(d);
             return found;
         }
 
-        private ControllerAddress KnownOrScan()
+        private ControllerAddress KnownOrScan(bool wired, int slot)
         {
             lock (_scanLock)
             {
@@ -110,6 +118,21 @@ namespace Voltide.Providers
                 {
                     return _known;
                 }
+
+                // While wired the BLE side stops advertising (measured: no
+                // packets for 12 s), so a scan cannot find it. Fall back to the
+                // address learned during an earlier wireless session.
+                if (wired)
+                {
+                    ControllerAddress saved = LoadSavedAddress();
+                    if (saved != null)
+                    {
+                        _known = saved;
+                        _knownAt = DateTime.Now;
+                        return saved;
+                    }
+                }
+
                 // A miss is cached too: otherwise every refresh blocks for the
                 // full scan timeout while the controller is off.
                 if ((DateTime.Now - _scanMissAt).TotalSeconds < ScanMissSeconds)
@@ -125,13 +148,110 @@ namespace Voltide.Providers
                 {
                     _known = found;
                     _knownAt = DateTime.Now;
+                    SaveAddress(found.Address);
                 }
                 else
                 {
                     _scanMissAt = DateTime.Now;
+
+                    // The pad is connected (XInput slot alive) but the advert
+                    // was missed. Reuse the remembered address instead of
+                    // dropping the card until the next scan window.
+                    if (slot >= 0)
+                    {
+                        ControllerAddress saved = LoadSavedAddress();
+                        if (saved != null)
+                        {
+                            _known = saved;
+                            _knownAt = DateTime.Now;
+                            return saved;
+                        }
+                    }
                 }
             }
             return found;
+        }
+
+        private static ControllerAddress LoadSavedAddress()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(SettingsKey, false))
+                {
+                    if (key == null) return null;
+                    string text = key.GetValue(AddressValue) as string;
+                    ulong value;
+                    if (text == null ||
+                        !ulong.TryParse(text, NumberStyles.HexNumber,
+                                        CultureInfo.InvariantCulture, out value) ||
+                        value == 0)
+                    {
+                        return null;
+                    }
+
+                    ControllerAddress address = new ControllerAddress();
+                    address.Address = value;
+                    address.Name = "ZD-S-C3";
+                    address.Found = true;
+                    return address;
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void SaveAddress(ulong address)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(SettingsKey))
+                {
+                    if (key != null) key.SetValue(AddressValue, address.ToString("X12"));
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>
+        /// External power, inferred from the cable rather than from the battery
+        /// reply (the BLE frame has no charge bit). Two independent signals:
+        /// the ZD wired HID collection (USB\VID_11C0&amp;PID_5505) and XInput
+        /// reporting BATTERY_TYPE_WIRED for the claimed slot.
+        /// </summary>
+        private static bool IsWired(List<HidDeviceInfo> catalog, int slot)
+        {
+            const ushort ZhiDongUsbVid = 0x11C0;
+            const ushort ZhiDongUsbPid = 0x5505;
+            const byte BatteryTypeWired = 1;
+
+            if (catalog != null)
+            {
+                foreach (HidDeviceInfo info in catalog)
+                {
+                    if (info != null &&
+                        info.VendorId == ZhiDongUsbVid &&
+                        info.ProductId == ZhiDongUsbPid)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            if (slot >= 0)
+            {
+                XInputNative.BatteryInfo battery;
+                if (XInputNative.Battery(slot, out battery) &&
+                    battery.BatteryType == BatteryTypeWired)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -222,12 +342,26 @@ namespace Voltide.Providers
 
         public DeviceReading Read(DeviceInfo device)
         {
-            DeviceReading cached = GetCached();
+            bool wired = device != null && device.IsCharging;
+
+            DeviceReading cached = GetCached(wired);
             if (cached != null) return cached;
 
             DeviceReading reading = device == null || string.IsNullOrEmpty(device.HidPath)
                 ? Failure("设备路径为空")
-                : ReadOnce(device);
+                : ReadOnce(device, wired);
+
+            // The cable is ground truth for external power even when the BLE
+            // query fails; never let a failed read fall back to "discharging".
+            if (wired)
+            {
+                reading.Charging = true;
+                reading.ChargingKnown = false;
+                if (string.IsNullOrEmpty(reading.Detail))
+                {
+                    reading.Detail = wired ? "BLE 有线" : "BLE 无线";
+                }
+            }
 
             StoreCache(reading);
             return reading;
@@ -240,7 +374,7 @@ namespace Voltide.Providers
             public byte[] Frame;
         }
 
-        private DeviceReading ReadOnce(DeviceInfo device)
+        private DeviceReading ReadOnce(DeviceInfo device, bool wired)
         {
             BluetoothLEDevice bt = null;
             bool abandoned = false;
@@ -249,7 +383,12 @@ namespace Voltide.Providers
             {
                 string error;
                 bt = OpenDevice(device, ref abandoned, out error);
-                if (bt == null) return Failure(error);
+                if (bt == null)
+                {
+                    DeviceReading off = Failure(error);
+                    off.Sleeping = true;
+                    return off;
+                }
 
                 GattDeviceService service = FindVendorService(bt, ref abandoned, out error);
                 if (service == null)
@@ -259,7 +398,7 @@ namespace Voltide.Providers
                     return wrong;
                 }
 
-                return QueryBattery(service, ref abandoned);
+                return QueryBattery(service, wired, ref abandoned);
             }
             catch (Exception ex)
             {
@@ -322,13 +461,20 @@ namespace Voltide.Providers
             return null;
         }
 
-        private DeviceReading QueryBattery(GattDeviceService service, ref bool abandoned)
+        private DeviceReading QueryBattery(
+            GattDeviceService service, bool wired, ref bool abandoned)
         {
             GattCharacteristic write = AwaitCharacteristic(service, WriteUuid, ref abandoned);
             GattCharacteristic notify = AwaitCharacteristic(service, NotifyUuid, ref abandoned);
-            if (write == null || notify == null) return Failure("未找到 FF01/FF02 特征");
+            if (write == null || notify == null)
+            {
+                DeviceReading off = Failure("未找到 FF01/FF02 特征");
+                off.Sleeping = true;
+                return off;
+            }
 
             NotifySink sink = new NotifySink();
+            byte sn = NextSequence();
             TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs> handler =
                 delegate(GattCharacteristic sender, GattValueChangedEventArgs e)
                 {
@@ -337,13 +483,18 @@ namespace Voltide.Providers
                     {
                         reader.ReadBytes(data);
                     }
+
+                    // Ignore unrelated frames and late replies to an older
+                    // request; only this query's echoed sequence is accepted.
+                    if (data.Length < 3 || data[1] != BatteryCommand) return;
+                    if (data.Length >= 4 && data[3] != sn) return;
                     sink.Frame = data;
                 };
 
             notify.ValueChanged += handler;
             try
             {
-                return SubscribeAndQuery(notify, write, sink, ref abandoned);
+                return SubscribeAndQuery(notify, write, sink, sn, wired, ref abandoned);
             }
             finally
             {
@@ -353,7 +504,7 @@ namespace Voltide.Providers
 
         private DeviceReading SubscribeAndQuery(
             GattCharacteristic notify, GattCharacteristic write, NotifySink sink,
-            ref bool abandoned)
+            byte sn, bool wired, ref bool abandoned)
         {
             bool subscribed;
             GattCommunicationStatus sub = Await(
@@ -366,7 +517,6 @@ namespace Voltide.Providers
                 return Failure("订阅 FF02 失败（" + sub + "）");
             }
 
-            byte sn = NextSequence();
             byte[] frame = new byte[] { 0x03, BatteryCommand, sn };
             bool written;
             GattCommunicationStatus writeStatus = AwaitWrite(
@@ -383,7 +533,7 @@ namespace Voltide.Providers
             {
                 Thread.Sleep(50);
             }
-            return Parse(sink.Frame, sn);
+            return Parse(sink.Frame, sn, wired);
         }
 
         /// <summary>
@@ -405,9 +555,14 @@ namespace Voltide.Providers
             });
         }
 
-        private static DeviceReading Parse(byte[] frame, byte expectedSequence)
+        private static DeviceReading Parse(byte[] frame, byte expectedSequence, bool wired)
         {
-            if (frame == null) return Failure("未收到电量回复（手柄可能已休眠）");
+            if (frame == null)
+            {
+                DeviceReading off = Failure("未收到电量回复（手柄可能已休眠）");
+                off.Sleeping = true;
+                return off;
+            }
 
             DeviceReading r = new DeviceReading();
             r.UpdatedAt = DateTime.Now;
@@ -437,23 +592,28 @@ namespace Voltide.Providers
 
             r.Percent = percent;
             r.Level = BatteryMath.FromPercent(percent);
-            r.Detail = "BLE（按需）";
-            // The four-byte reply has no charge flag; do not invent one.
-            r.Charging = false;
+            r.Detail = wired ? "BLE 有线充电" : "BLE 无线";
+            // The four-byte reply has no charge flag. Wired is inferred from the
+            // USB HID collection / XInput battery type, so it is not "known".
+            r.Charging = wired;
             r.ChargingKnown = false;
             return r;
         }
 
         // ------------------------------------------------------------ cache
 
-        private DeviceReading GetCached()
+        private DeviceReading GetCached(bool wired)
         {
             lock (_cacheLock)
             {
                 if (_cached == null) return null;
-                int window = _cached.Percent.HasValue
-                    ? SuccessCacheSeconds
-                    : FailureRetrySeconds;
+                // Plugging or unplugging changes the charge state; never let the
+                // old state (or its percentage) survive that transition.
+                if (_cached.Charging != wired) return null;
+
+                int window;
+                if (!_cached.Percent.HasValue) window = FailureRetrySeconds;
+                else window = wired ? ChargingCacheSeconds : SuccessCacheSeconds;
                 if ((DateTime.Now - _cachedAt).TotalSeconds >= window) return null;
 
                 DeviceReading copy = new DeviceReading();
@@ -466,7 +626,9 @@ namespace Voltide.Providers
                 copy.UpdatedAt = _cached.UpdatedAt;
                 copy.Error = _cached.Error;
                 copy.Raw = _cached.Raw;
-                copy.Detail = _cached.Percent.HasValue ? "BLE（60 秒内缓存）" : _cached.Detail;
+                copy.Detail = _cached.Percent.HasValue
+                    ? (wired ? "BLE 有线·缓存" : "BLE 无线·缓存")
+                    : _cached.Detail;
                 return copy;
             }
         }
