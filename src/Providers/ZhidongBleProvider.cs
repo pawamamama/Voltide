@@ -88,7 +88,7 @@ namespace Voltide.Providers
             bool wired = IsWired(catalog, slot);
 
             List<DeviceInfo> found = new List<DeviceInfo>();
-            ControllerAddress address = KnownOrScan(wired);
+            ControllerAddress address = KnownOrScan(wired, slot);
             if (address == null) return found;
 
             DeviceInfo d = new DeviceInfo();
@@ -110,7 +110,7 @@ namespace Voltide.Providers
             return found;
         }
 
-        private ControllerAddress KnownOrScan(bool wired)
+        private ControllerAddress KnownOrScan(bool wired, int slot)
         {
             lock (_scanLock)
             {
@@ -153,6 +153,20 @@ namespace Voltide.Providers
                 else
                 {
                     _scanMissAt = DateTime.Now;
+
+                    // The pad is connected (XInput slot alive) but the advert
+                    // was missed. Reuse the remembered address instead of
+                    // dropping the card until the next scan window.
+                    if (slot >= 0)
+                    {
+                        ControllerAddress saved = LoadSavedAddress();
+                        if (saved != null)
+                        {
+                            _known = saved;
+                            _knownAt = DateTime.Now;
+                            return saved;
+                        }
+                    }
                 }
             }
             return found;
@@ -343,7 +357,7 @@ namespace Voltide.Providers
             {
                 reading.Charging = true;
                 reading.ChargingKnown = false;
-                if (string.IsNullOrEmpty(reading.Detail)) reading.Detail = "BLE（有线）";
+                if (string.IsNullOrEmpty(reading.Detail)) reading.Detail = "BLE 有线";
             }
 
             StoreCache(reading);
@@ -366,7 +380,12 @@ namespace Voltide.Providers
             {
                 string error;
                 bt = OpenDevice(device, ref abandoned, out error);
-                if (bt == null) return Failure(error);
+                if (bt == null)
+                {
+                    DeviceReading off = Failure(error);
+                    off.Sleeping = true;
+                    return off;
+                }
 
                 GattDeviceService service = FindVendorService(bt, ref abandoned, out error);
                 if (service == null)
@@ -444,9 +463,15 @@ namespace Voltide.Providers
         {
             GattCharacteristic write = AwaitCharacteristic(service, WriteUuid, ref abandoned);
             GattCharacteristic notify = AwaitCharacteristic(service, NotifyUuid, ref abandoned);
-            if (write == null || notify == null) return Failure("未找到 FF01/FF02 特征");
+            if (write == null || notify == null)
+            {
+                DeviceReading off = Failure("未找到 FF01/FF02 特征");
+                off.Sleeping = true;
+                return off;
+            }
 
             NotifySink sink = new NotifySink();
+            byte sn = NextSequence();
             TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs> handler =
                 delegate(GattCharacteristic sender, GattValueChangedEventArgs e)
                 {
@@ -455,13 +480,18 @@ namespace Voltide.Providers
                     {
                         reader.ReadBytes(data);
                     }
+
+                    // Ignore unrelated frames and late replies to an older
+                    // request; only this query's echoed sequence is accepted.
+                    if (data.Length < 3 || data[1] != BatteryCommand) return;
+                    if (data.Length >= 4 && data[3] != sn) return;
                     sink.Frame = data;
                 };
 
             notify.ValueChanged += handler;
             try
             {
-                return SubscribeAndQuery(notify, write, sink, wired, ref abandoned);
+                return SubscribeAndQuery(notify, write, sink, sn, wired, ref abandoned);
             }
             finally
             {
@@ -471,7 +501,7 @@ namespace Voltide.Providers
 
         private DeviceReading SubscribeAndQuery(
             GattCharacteristic notify, GattCharacteristic write, NotifySink sink,
-            bool wired, ref bool abandoned)
+            byte sn, bool wired, ref bool abandoned)
         {
             bool subscribed;
             GattCommunicationStatus sub = Await(
@@ -484,7 +514,6 @@ namespace Voltide.Providers
                 return Failure("订阅 FF02 失败（" + sub + "）");
             }
 
-            byte sn = NextSequence();
             byte[] frame = new byte[] { 0x03, BatteryCommand, sn };
             bool written;
             GattCommunicationStatus writeStatus = AwaitWrite(
@@ -525,7 +554,12 @@ namespace Voltide.Providers
 
         private static DeviceReading Parse(byte[] frame, byte expectedSequence, bool wired)
         {
-            if (frame == null) return Failure("未收到电量回复（手柄可能已休眠）");
+            if (frame == null)
+            {
+                DeviceReading off = Failure("未收到电量回复（手柄可能已休眠）");
+                off.Sleeping = true;
+                return off;
+            }
 
             DeviceReading r = new DeviceReading();
             r.UpdatedAt = DateTime.Now;
@@ -555,7 +589,7 @@ namespace Voltide.Providers
 
             r.Percent = percent;
             r.Level = BatteryMath.FromPercent(percent);
-            r.Detail = wired ? "BLE（有线充电）" : "BLE（按需）";
+            r.Detail = wired ? "BLE 有线充电" : "BLE 无线";
             // The four-byte reply has no charge flag. Wired is inferred from the
             // USB HID collection / XInput battery type, so it is not "known".
             r.Charging = wired;
@@ -590,7 +624,7 @@ namespace Voltide.Providers
                 copy.Error = _cached.Error;
                 copy.Raw = _cached.Raw;
                 copy.Detail = _cached.Percent.HasValue
-                    ? (wired ? "BLE（有线·缓存）" : "BLE（60 秒内缓存）")
+                    ? (wired ? "BLE 有线·缓存" : "BLE 无线·缓存")
                     : _cached.Detail;
                 return copy;
             }
