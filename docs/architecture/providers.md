@@ -140,7 +140,8 @@ Read()  -> BluetoothLEDevice.FromIdAsync
   left to the GC.
 - `0x2A19` has no charging flag, so `Charging = false` and
   `ChargingKnown = false`. A percentage outside `0..100` is an error, never a
-  clamped value.
+  clamped value. Because `ChargingKnown` is false, the card shows
+  "充电状态未知" instead of claiming charging or discharging.
 
 ### Build and diagnostics
 
@@ -277,7 +278,8 @@ interpolation, no `?.`, no expression-bodied members.
 - [ ] `Read()` sets `UpdatedAt`, `Online`, and `Percent` or `Error`.
 - [ ] Failure to parse returns no percentage, not a guess.
 - [ ] `HidSession` is disposed on every path.
-- [ ] Charging, when inferred, sets `ChargingKnown = false`.
+- [ ] Charging, when inferred, sets `ChargingKnown = false`; the UI then shows
+      "充电状态未知" rather than a charging or discharging claim.
 - [ ] Registered in `DeviceManager`.
 - [ ] `build.ps1` passes and `Voltide-Test.exe --test` shows no new exception.
 - [ ] Protocol claims recorded in `docs/logs/`; unverified items in

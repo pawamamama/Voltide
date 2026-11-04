@@ -111,6 +111,7 @@ namespace Voltide
                 Console.WriteLine("online  : " + s.Reading.Online);
                 Console.WriteLine("percent : " + (s.Reading.Percent.HasValue ? s.Reading.Percent.Value.ToString() + "%" : "null"));
                 Console.WriteLine("charging: " + s.Reading.Charging);
+                Console.WriteLine("chgKnown: " + s.Reading.ChargingKnown);
                 Console.WriteLine("detail  : " + s.Reading.Detail);
                 Console.WriteLine("raw     : " + s.Reading.Raw);
                 Console.WriteLine("error   : " + s.Reading.Error);

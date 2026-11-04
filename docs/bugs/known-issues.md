@@ -23,15 +23,19 @@
 
 ## KI-02 — No charge bit on the NuPhy HID channel
 
-- **Status:** Inferred
-- **Area:** `Read()` in `src/Providers/NuphyProvider.cs`
-- **Symptom:** The UI may show "charging" while the keyboard is simply wired or
-  fully charged.
+- **Status:** Inferred; the UI now shows "充电状态未知"
+- **Area:** `Read()` in `src/Providers/NuphyProvider.cs`, `src/UI/CardRenderer.cs`,
+  `src/UI/TrayApp.cs`
+- **Symptom:** The HID channel cannot say whether the keyboard is charging, so a
+  wired or full keyboard used to be presented as "电池充电中" even when it was
+  neither measured nor certain.
 - **Cause:** The battery reply uses bit 7 of the value byte as a flag, but no
   verified charging flag exists on this channel. The provider sets
   `Charging = wired || percent >= 100` and `ChargingKnown = false`.
-- **Impact:** Charging state is a guess, not a measurement. Consumers must not
-  present it as measured data.
+- **Impact:** Charging state is a guess, not a measurement. Since 2026-11-04 the
+  UI honours `ChargingKnown`: when it is `false` the card shows
+  "充电状态未知" and the tray never claims "充电中". A verified bit would be
+  needed to show charging/discharging again.
 - **Mitigation:** Probe other offsets/commands for a charging bit (roadmap P1),
   or read the value while the keyboard is known to be charging and compare.
 
@@ -135,7 +139,13 @@
   - A 2.4G/wired NuPhy that is also BLE-paired can produce a second card. The
     Bluetooth card then shows the cached value or a sleep state.
   - `0x2A19` has no charge flag: `Charging` is always `false` and
-    `ChargingKnown = false`.
+    `ChargingKnown = false`. The UI therefore shows "充电状态未知".
+  - The Node 75 exposes only the standard services (0x1800, 0x1801, 0x180A,
+    0x180F, 0x1812, 0x1813). There is no vendor service, no `0x2BED` Battery
+    Level Status, and Windows exposes no `System.Devices.BatteryLife` /
+    `BatteryPlusCharging` property for the device. Measured 2026-11-04 while
+    the keyboard was charging over USB in Bluetooth mode; see
+    `docs/logs/2026-11-04-nuphy-charging.md`.
   - A live read is only attempted while Windows reports the link as connected.
     Otherwise the cached GATT value is used and the card says `蓝牙（缓存）`.
     That value is what Settings shows, but it can lag behind the hardware; it

@@ -229,9 +229,10 @@ namespace Voltide.UI
                             row.Value = last.Value >= 100 ? "Full" : last.Value + "%";
                             row.GreyValue = true;
                         }
-                        else if (s.Reading.Charging)
+                        else if (s.Reading.Charging && s.Reading.ChargingKnown)
                         {
-                            // Wired-only transports answer without a gauge.
+                            // Wired-only transports answer without a gauge. Only
+                            // claim "charging" when the provider could verify it.
                             row.Value = "充电中";
                         }
                         else if (s.Reading.Online)

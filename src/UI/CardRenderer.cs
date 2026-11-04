@@ -586,7 +586,11 @@ namespace Voltide.UI
                 // but has no percentage is not asleep: a Bluetooth Xbox pad and a
                 // wired-only transport both return "no battery" while staying fully
                 // connected. Saying so is more honest than greying the card out.
+                // ChargingKnown = false means the protocol has no verified charge
+                // bit. Do not turn a guess into "charging" or "discharging": say
+                // the state is unknown, which is what the reading actually is.
                 if (r.Sleeping || !r.Online) t.Status = "设备休眠中";
+                else if (!r.ChargingKnown) t.Status = "充电状态未知";
                 else if (!r.Percent.HasValue) t.Status = r.Charging ? "充电中 · 读不到" : "电量不可读";
                 else if (!r.ChargingKnown) t.Status = "充电状态未知";
                 else if (r.Charging) t.Status = "电池充电中";
