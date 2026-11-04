@@ -90,10 +90,13 @@ namespace Voltide.Providers
             // address. The address is then cached, so normal refreshes do not
             // scan again.
             int slot = SingleActiveXInputSlot();
-            bool wired = IsWired(catalog, slot);
+            bool zdUsb = HasZhidongUsb(catalog);
+            bool wired = zdUsb || IsXInputWired(slot);
 
             List<DeviceInfo> found = new List<DeviceInfo>();
-            ControllerAddress address = KnownOrScan(wired, slot);
+            // Only the ZD USB collection (or a fresh advertisement scan) is
+            // evidence that the cable/slot belongs to this pad; see KnownOrScan.
+            ControllerAddress address = KnownOrScan(zdUsb);
             if (address == null) return found;
 
             DeviceInfo d = new DeviceInfo();
@@ -115,7 +118,7 @@ namespace Voltide.Providers
             return found;
         }
 
-        private ControllerAddress KnownOrScan(bool wired, int slot)
+        private ControllerAddress KnownOrScan(bool zdUsb)
         {
             lock (_scanLock)
             {
@@ -126,8 +129,10 @@ namespace Voltide.Providers
 
                 // While wired the BLE side stops advertising (measured: no
                 // packets for 12 s), so a scan cannot find it. Fall back to the
-                // address learned during an earlier wireless session.
-                if (wired)
+                // address learned during an earlier wireless session, but only
+                // when the ZD USB collection proves the cable is this pad's:
+                // another wired Xbox pad also makes XInput report "wired".
+                if (zdUsb)
                 {
                     ControllerAddress saved = LoadSavedAddress();
                     if (saved != null)
@@ -157,21 +162,11 @@ namespace Voltide.Providers
                 }
                 else
                 {
+                    // A full scan found no ZD advertisement. Do not fall back
+                    // to the saved address just because some XInput slot is
+                    // active: that slot may belong to another pad, and claiming
+                    // it would hide that pad's own reading under this card.
                     _scanMissAt = DateTime.Now;
-
-                    // The pad is connected (XInput slot alive) but the advert
-                    // was missed. Reuse the remembered address instead of
-                    // dropping the card until the next scan window.
-                    if (slot >= 0)
-                    {
-                        ControllerAddress saved = LoadSavedAddress();
-                        if (saved != null)
-                        {
-                            _known = saved;
-                            _knownAt = DateTime.Now;
-                            return saved;
-                        }
-                    }
                 }
             }
             return found;
@@ -227,36 +222,40 @@ namespace Voltide.Providers
         /// the ZD wired HID collection (USB\VID_11C0&amp;PID_5505) and XInput
         /// reporting BATTERY_TYPE_WIRED for the claimed slot.
         /// </summary>
-        private static bool IsWired(List<HidDeviceInfo> catalog, int slot)
+        private static bool HasZhidongUsb(List<HidDeviceInfo> catalog)
         {
             const ushort ZhiDongUsbVid = 0x11C0;
             const ushort ZhiDongUsbPid = 0x5505;
-            const byte BatteryTypeWired = 1;
 
-            if (catalog != null)
-            {
-                foreach (HidDeviceInfo info in catalog)
-                {
-                    if (info != null &&
-                        info.VendorId == ZhiDongUsbVid &&
-                        info.ProductId == ZhiDongUsbPid)
-                    {
-                        return true;
-                    }
-                }
-            }
+            if (catalog == null) return false;
 
-            if (slot >= 0)
+            foreach (HidDeviceInfo info in catalog)
             {
-                XInputNative.BatteryInfo battery;
-                if (XInputNative.Battery(slot, out battery) &&
-                    battery.BatteryType == BatteryTypeWired)
+                if (info != null &&
+                    info.VendorId == ZhiDongUsbVid &&
+                    info.ProductId == ZhiDongUsbPid)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// XInput reports "wired" for the claimed slot. This is good enough for
+        /// the charge state, but not as identity evidence: another wired pad in
+        /// that slot reports exactly the same thing.
+        /// </summary>
+        private static bool IsXInputWired(int slot)
+        {
+            const byte BatteryTypeWired = 1;
+
+            if (slot < 0) return false;
+
+            XInputNative.BatteryInfo battery;
+            return XInputNative.Battery(slot, out battery) &&
+                   battery.BatteryType == BatteryTypeWired;
         }
 
         /// <summary>
