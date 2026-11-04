@@ -155,7 +155,20 @@ namespace Voltide.Providers
                     {
                         bool linked;
                         byte[] heartbeat;
-                        if (TryHeartbeat(s, HeartbeatTimeoutMs, out linked, out heartbeat) && !linked)
+                        bool heard = TryHeartbeat(s, HeartbeatTimeoutMs, out linked, out heartbeat);
+                        if (!heard)
+                        {
+                            // The receiver caches the last 0x1A answer forever,
+                            // so a silent heartbeat channel is not evidence that
+                            // the link is up. The dongle pushes a heartbeat
+                            // every ~340 ms whether the mouse is on or off;
+                            // without one this value cannot be called live.
+                            r.Sleeping = true;
+                            r.Detail = "2.4G";
+                            r.Error = "未收到链路心跳";
+                            return r;
+                        }
+                        if (!linked)
                         {
                             r.Sleeping = true;
                             r.Detail = "2.4G";
