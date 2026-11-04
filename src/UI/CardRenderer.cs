@@ -588,6 +588,7 @@ namespace Voltide.UI
                 // connected. Saying so is more honest than greying the card out.
                 if (r.Sleeping || !r.Online) t.Status = "设备休眠中";
                 else if (!r.Percent.HasValue) t.Status = r.Charging ? "充电中 · 读不到" : "电量不可读";
+                else if (!r.ChargingKnown) t.Status = "充电状态未知";
                 else if (r.Charging) t.Status = "电池充电中";
                 else t.Status = "电池放电中";
 
