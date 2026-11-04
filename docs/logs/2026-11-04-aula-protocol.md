@@ -68,6 +68,26 @@ Reply (observed, three times in a row):
   **rejected** by this dongle: `SetOutputReport` and `WriteFile` both fail. Only
   the `0x13` family works, i.e. the MCHOSE frame layout.
 
+### Is 0x4A a percentage or a level?
+
+Still open. Static analysis of the official driver (`0x48a910`, wireless vtable
+`+0x7c`) shows the reply byte is copied out **verbatim** — no mapping, no clamp,
+no divide — so nominally it is a 0–100 percentage field; whether the firmware
+steps it in 100/75/50/25 jumps is not observable at 100%.
+
+Two other candidate channels were checked and are dead ends:
+
+- `0x0A` (the driver's 15-byte block read) never answers on this receiver.
+  `13 0A 00 00`, `13 0A 0A 00` and `13 0A 01 01` all send fine but produce no
+  input report within 600 ms. That path uses the driver's `0x15` frame family,
+  which this dongle rejects.
+- `0x44` is a configuration block. Its 14-byte first packet changed one byte
+  between two reads (`...07 00 11 20...` → `...07 00 01 20...`) while `0x4A`
+  stayed at 100, so the changing byte is not a gauge.
+
+Settling it needs a long discharge observation; until then the card keeps the
+`2.4G · 档位` label and never invents a number.
+
 ## Wired mode
 
 Wired mode does **not** expose battery. Command channel is a 6-byte feature
@@ -86,21 +106,29 @@ The 8-byte input report on col06 stays silent (0 reports in 6 s).
 
 ### Card behaviour while wired
 
-Switching the keyboard to wired mode makes it enumerate as `258A:010C` while the
-receiver stays plugged in. The RF link is down, so `0x4A` times out, and the UI
-used to keep an empty grey card ("设备休眠") for it — first as AULA, then as
-MCHOSE once the AULA provider declined the receiver.
+Switching the keyboard to wired mode makes it enumerate as `258A:010C`. The
+receiver may stay plugged in, in which case the RF link is down and `0x4A` times
+out; older builds showed that as an empty grey card ("设备休眠"), first under the
+AULA name and then under the MCHOSE name once the AULA provider declined the
+receiver.
 
-`AulaProvider.Discover` therefore still claims the receiver when a `258A:010C`
-keyboard is in the catalog (that blocks `MchoseProvider` through the same-path
-dedup in `DeviceManager`), but `Read` returns a reading with `Online = false`,
-`Sleeping = false`, `Detail = "USB 有线"`. The UI only draws cards for online or
-sleeping devices, so no card is shown for wired mode — correct, since the wired
-channel cannot produce a percentage.
+Current behaviour:
 
-Verified 2026-11-04 with both connected: `Voltide-Test.exe --test` lists
-`AULA F87 Pro / percent: null / detail: USB 有线 / error: 有线模式不提供电量`
-and no MCHOSE entry.
+- `Discover` always produces exactly one AULA card. Its HID path is the
+  receiver when the receiver is plugged in (so the same-path dedup in
+  `DeviceManager` keeps `MchoseProvider` away from it), and the wired keyboard's
+  own collection when only the cable is connected.
+- `Read` reports `Online = true`, `Percent = null`, `Charging = true`,
+  `ChargingKnown = false`, `Detail = "USB 有线 · 仅充电状态"`. Charging is
+  inferred from the cable, not measured — the wired channel has no battery
+  command.
+- The card id (`aula-f87pro`) does not depend on the transport, so switching
+  between 2.4G and USB keeps one card instead of fading one out and another in.
+
+Verified 2026-11-04 with wired + receiver: the card was reported as
+`percent: null / USB 有线 · 仅充电状态`. The cable-only path (receiver
+unplugged) is implemented but **not yet verified on hardware** — the keyboard
+stopped enumerating before that test could run.
 
 ## Caution
 
