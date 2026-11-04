@@ -42,20 +42,33 @@ namespace Voltide.Providers
     {
         private const ushort AulaVid = 0x3554;
         private const ushort AulaPid = 0xFA09;
+        private const ushort WiredVid = 0x258A;
+        private const ushort WiredPid = 0x010C;
         private const byte ReportId = 0x13;
         private const byte CmdBattery = 0x4A;
 
         public string Name { get { return "AULA HID"; } }
 
+        /// <summary>Devices seen in wired mode during the last Discover call.</summary>
+        private readonly HashSet<string> _wired = new HashSet<string>();
+
         public List<DeviceInfo> Discover(List<HidDeviceInfo> catalog)
         {
             List<DeviceInfo> found = new List<DeviceInfo>();
+            _wired.Clear();
 
             HidDeviceInfo channel = null;
             bool hasVendorFeature = false;
+            bool wiredKeyboardPresent = false;
 
             foreach (HidDeviceInfo h in catalog)
             {
+                if (h.VendorId == WiredVid && h.ProductId == WiredPid)
+                {
+                    wiredKeyboardPresent = true;
+                    continue;
+                }
+
                 if (h.VendorId != AulaVid || h.ProductId != AulaPid) continue;
 
                 if (h.UsagePage == 0xFF02 && h.InputReportLength == 20 && h.OutputReportLength == 20)
@@ -79,6 +92,15 @@ namespace Voltide.Providers
             d.ProductId = channel.ProductId;
             d.HidPath = channel.Path;
             d.ProviderName = Name;
+
+            // In wired mode the keyboard re-enumerates as 258A:010C while the
+            // dongle stays plugged in, so the RF link is down and 0x4A times
+            // out. The card is still claimed here on purpose: that hides it
+            // behind the same-path dedup in DeviceManager instead of letting
+            // MchoseProvider adopt the receiver and show a grey "asleep" card.
+            // Read() then reports "no card" below.
+            if (wiredKeyboardPresent) _wired.Add(d.Id);
+
             found.Add(d);
             return found;
         }
@@ -89,6 +111,16 @@ namespace Voltide.Providers
             r.UpdatedAt = DateTime.Now;
             r.Online = false;
             r.Level = BatteryLevel.Unknown;
+
+            // Wired mode: the wired channel has no battery command at all, so
+            // report neither online nor sleeping. The UI only keeps cards for
+            // those two states, which is how the grey "--" card disappears.
+            if (_wired.Contains(d.Id))
+            {
+                r.Detail = "USB 有线";
+                r.Error = "有线模式不提供电量";
+                return r;
+            }
 
             try
             {

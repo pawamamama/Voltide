@@ -84,6 +84,24 @@ official driver's wired class has only config read/write commands
 (`0x03/0x04/0x05/0x08/0x09/0x0a/0x81/0x83/0x84/0x88`) and no battery query.
 The 8-byte input report on col06 stays silent (0 reports in 6 s).
 
+### Card behaviour while wired
+
+Switching the keyboard to wired mode makes it enumerate as `258A:010C` while the
+receiver stays plugged in. The RF link is down, so `0x4A` times out, and the UI
+used to keep an empty grey card ("设备休眠") for it — first as AULA, then as
+MCHOSE once the AULA provider declined the receiver.
+
+`AulaProvider.Discover` therefore still claims the receiver when a `258A:010C`
+keyboard is in the catalog (that blocks `MchoseProvider` through the same-path
+dedup in `DeviceManager`), but `Read` returns a reading with `Online = false`,
+`Sleeping = false`, `Detail = "USB 有线"`. The UI only draws cards for online or
+sleeping devices, so no card is shown for wired mode — correct, since the wired
+channel cannot produce a percentage.
+
+Verified 2026-11-04 with both connected: `Voltide-Test.exe --test` lists
+`AULA F87 Pro / percent: null / detail: USB 有线 / error: 有线模式不提供电量`
+and no MCHOSE entry.
+
 ## Caution
 
 A blind sweep of the 6-byte wired command channel switched the keyboard into
