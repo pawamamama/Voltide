@@ -48,6 +48,7 @@ namespace Voltide.Providers
         private const int ChargingCacheSeconds = 30;
         private const int FailureRetrySeconds = 15;
         private const byte BatteryCommand = 0x87;
+        private const byte BatteryReplyPrefix = 0x04;
         private const int MaxPercent = 100;
         private const string SettingsKey = @"Software\Voltide";
         private const string AddressValue = "ZhidongBleAddress";
@@ -372,7 +373,10 @@ namespace Voltide.Providers
 
         private sealed class NotifySink
         {
-            public byte[] Frame;
+            // Written on the GATT notification thread, read on the refresh
+            // thread; volatile keeps the reader from spinning out the whole
+            // timeout after the frame has already arrived.
+            public volatile byte[] Frame;
         }
 
         private DeviceReading ReadOnce(DeviceInfo device, bool wired)
@@ -487,8 +491,14 @@ namespace Voltide.Providers
 
                     // Ignore unrelated frames and late replies to an older
                     // request; only this query's echoed sequence is accepted.
-                    if (data.Length < 3 || data[1] != BatteryCommand) return;
-                    if (data.Length >= 4 && data[3] != sn) return;
+                    // The reply is always [04 87 percent sn]. A shorter frame
+                    // (for example the 3-byte query echo) has no sequence byte,
+                    // and reading its byte 2 as a percentage would invent a
+                    // value from the sequence counter.
+                    if (data.Length < 4 ||
+                        data[0] != BatteryReplyPrefix ||
+                        data[1] != BatteryCommand) return;
+                    if (data[3] != sn) return;
                     sink.Frame = data;
                 };
 
@@ -570,7 +580,12 @@ namespace Voltide.Providers
             r.Online = true;
             r.Raw = Hex(frame);
 
-            if (frame.Length < 3 || frame[1] != BatteryCommand)
+            // A complete reply is [04 87 percent sn]. Anything shorter cannot
+            // carry this query's sequence number, so its byte 2 is not a
+            // percentage.
+            if (frame.Length < 4 ||
+                frame[0] != BatteryReplyPrefix ||
+                frame[1] != BatteryCommand)
             {
                 r.Error = "回复帧格式不符";
                 return r;
@@ -578,7 +593,7 @@ namespace Voltide.Providers
 
             // The device echoes the sequence byte. Rejecting a stale reply keeps
             // a late answer from an earlier query from being read as this one.
-            if (frame.Length >= 4 && frame[3] != expectedSequence)
+            if (frame[3] != expectedSequence)
             {
                 r.Error = "回复序号不匹配";
                 return r;
