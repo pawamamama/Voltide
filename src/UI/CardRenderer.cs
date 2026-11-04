@@ -597,8 +597,8 @@ namespace Voltide.UI
                 else if (!r.Online) t.Status = "设备未连接";
                 else if (!r.Percent.HasValue)
                     t.Status = (r.Charging && r.ChargingKnown) ? "充电中 · 读不到" : "电量不可读";
-                else if (!r.ChargingKnown) t.Status = "充电状态未知";
                 else if (r.Charging) t.Status = "电池充电中";
+                else if (!r.ChargingKnown) t.Status = "充电状态未知";
                 else t.Status = "电池放电中";
 
                 t.Source = r.Detail != null ? r.Detail : "";
