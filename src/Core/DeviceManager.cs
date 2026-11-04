@@ -37,6 +37,7 @@ namespace Voltide.Core
             _providers.Add(new TaiduProvider());
             _providers.Add(new NuphyProvider());
             _providers.Add(new BluetoothBatteryProvider());
+            _providers.Add(new ZhidongBleProvider());
             _providers.Add(new ImecooProvider());
             _providers.Add(new InphicProvider());
             _providers.Add(new DeluxProvider());

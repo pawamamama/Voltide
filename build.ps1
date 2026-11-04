@@ -41,7 +41,9 @@ $fxDir = Split-Path -Parent $csc
 $opts += @(
     "/r:$winmd",
     "/r:$(Join-Path $fxDir 'System.Runtime.dll')",
-    "/r:$(Join-Path $fxDir 'System.Runtime.WindowsRuntime.dll')"
+    "/r:$(Join-Path $fxDir 'System.Runtime.WindowsRuntime.dll')",
+    # Needed to bind WinRT events (GattCharacteristic.ValueChanged) from C# 5.
+    "/r:$(Join-Path $fxDir 'System.Runtime.InteropServices.WindowsRuntime.dll')"
 )
 
 $gui  = Join-Path $root 'Voltide.exe'

@@ -16,6 +16,7 @@ repository root `README.md`; the images here are referenced by it.
 | [logs/2026-11-04-aula-protocol.md](logs/2026-11-04-aula-protocol.md) | Records the AULA F87 Pro dongle protocol (3554:FA09, 0x13/0x4A), the wired-mode dead end, and the ISP-mode caution | When auditing the AULA provider or another 3554:FA09 receiver |
 | [logs/2026-11-04-xinput-ghost.md](logs/2026-11-04-xinput-ghost.md) | Records the XInput duplicate-card investigation: slot evidence, stale-slot dedup, type-0 battery handling | When an Xbox pad shows two cards or no percentage |
 | [logs/2026-11-04-battery-accuracy.md](logs/2026-11-04-battery-accuracy.md) | Records the battery-accuracy pass: Delux link heartbeat, cached readings, Xbox Bluetooth evidence | When a device stays "live" after power-off or shows a bogus percentage |
+| [logs/2026-11-04-zd-s32-battery.md](logs/2026-11-04-zd-s32-battery.md) | Records the ZhiDong ZD-S32 BLE battery protocol recovered from the official Flutter app: FF00/FF01/FF02, `03 87 sn` | When adding or auditing the ZhiDong controller provider |
 
 ## Document rules
 
