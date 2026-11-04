@@ -3,9 +3,9 @@
 ## 结论
 
 完成。基线 `926fb37` 上审查了 11 个文件，修复 20 个真实问题：17 个代码修复
-commit（3 个 commit 各含两处同源问题）、1 个已知问题文档、1 个会话记录，共 19 个
-提交。最终 `build.ps1` 退出 0，`Voltide-Test.exe --test` 退出 0、`devices: 5`，
-状态输出与真机一致；合并逻辑用反射探针 9/9 通过。未 push、未合 main、未动主工作区。
+commit（3 个 commit 各含两处同源问题），另有 KI-14 与会话记录等文档提交。最终
+`build.ps1` 退出 0，`Voltide-Test.exe --test` 退出 0、`devices: 5`，状态输出与
+真机一致；合并逻辑用反射探针 9/9 通过。未 push、未合 main、未动主工作区。
 
 真实 bug 里最值得注意的两条：
 
@@ -135,8 +135,8 @@ PASS two Xbox pads (wired + wireless) -> two rows
 - 代码规范：改动文件均 < 800 行（`ZhidongBleProvider.cs` 779、
   `MainForm.cs` 1583 为既有 UI 文件、`BluetoothBatteryProvider.cs` 555）
 - C# 5：全部经 `csc.exe` 实际编译，未使用禁用语法
-- 工作区：干净；19 个提交（17 个代码修复 + KI-14 文档 + 本会话记录），
-  全部在 `claude/strange-varahamihira-030baa`
+- 工作区：干净；17 个代码修复提交 + 文档提交，全部在
+  `claude/strange-varahamihira-030baa`（完整清单：`git log --oneline 926fb37..HEAD`）
 
 ## 未验证项（需要硬件 / 用户操作）
 
@@ -166,6 +166,9 @@ PASS two Xbox pads (wired + wireless) -> two rows
   “电池充电中”；这是既定产品决策，未改。
 - AULA 有线 `258A:010C` 的通用匹配（KI-14）；`MchoseProvider` 存在与 AULA
   相同的“未知充电档位→放电中”问题，不在本轮范围，未改。
+- `TrayApp.RefreshNow` 的 `_refreshing` / `_refreshQueued` 是两个线程共享的普通
+  `bool`，没有锁或 `volatile`。极端时序下可能丢掉一次手动刷新（下一次定时刷新
+  会补上）；影响小，本轮未改。
 
 ## 遗留 / 建议下一轮
 
