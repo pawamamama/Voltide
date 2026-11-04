@@ -12,6 +12,7 @@ repository root `README.md`; the images here are referenced by it.
 | [optimization/roadmap.md](optimization/roadmap.md) | Orders the follow-up work and defines what "done" means for each item | When planning the next change |
 | [logs/2026-11-04-nuphy-provider.md](logs/2026-11-04-nuphy-provider.md) | Records the NuPhy provider port: source, frame layout, commands, verification | When auditing or revisiting the NuPhy implementation |
 | [logs/2026-11-04-bluetooth-battery.md](logs/2026-11-04-bluetooth-battery.md) | Records the Bluetooth (BLE GATT) battery provider: measurements, cache policy, verification | When auditing the Bluetooth path or a missing BLE reading |
+| [logs/2026-11-04-inphic-protocol.md](logs/2026-11-04-inphic-protocol.md) | Records how the Inphic IN9 protocol was recovered (USBPcap failure, driver disassembly, live frames) | When auditing the IN9 provider or adding another Inphic model |
 
 ## Document rules
 
