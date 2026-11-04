@@ -107,3 +107,22 @@ read +32, 1B: 00 AA 05 FF 21 01 20 00 00 ...  00
 
 1. 2.4G 充电/放电两组帧的对比与结论。
 2. 若确认无充电位，评估是否把“充电状态未知”改为更短的文案。
+
+## 追加：状态语义统一
+
+按“Detail 只表示传输，状态只表示连接/电量/充电”的规则收敛：
+
+| 条件 | 卡片状态 | 托盘 |
+|---|---|---|
+| `Sleeping` | 设备休眠中 | 休眠中 |
+| `!Online && !Sleeping` | 设备未连接 | 未连接 |
+| `Online && !Percent` | 电量不可读 | — |
+| `Online && Percent && !ChargingKnown` | 充电状态未知 | 百分比 |
+| `Online && Percent && ChargingKnown` | 电池充电中 / 电池放电中 | 百分比 |
+
+- `Detail` 统一为传输来源：`蓝牙` / `2.4G` / `USB 有线`；不再混入
+  “实时 / 缓存 / 未连接”等状态词。
+- `NuphyProvider`：PID `0x2620`（`Node 75 LP Dongle`）即使 mode 回复为 0，
+  也标 `2.4G`；`0x1030` 标 `USB 有线`。
+- `BluetoothBatteryProvider`：无实时链路时 `Online=false`、`Sleeping=false`，
+  不展示缓存值，状态为“设备未连接”。

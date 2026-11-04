@@ -131,9 +131,10 @@ Read()  -> BluetoothLEDevice.FromIdAsync
   `BluetoothLEDevice.ConnectionStatus` is `Connected`. On a sleeping keyboard
   the query blocks for seconds and then reports `Unreachable` (measured ~8 s),
   which would delay every refresh.
-- Otherwise the provider reads Windows' **cached** GATT value — the same value
-  Settings displays — and sets `Detail = "蓝牙（缓存）"`. A cached value is never
-  labelled as live.
+- Without a live link the cached value is **not reported**: `Read()` sets
+  `Online = false`, `Sleeping = false` and no percentage, so the card says
+  "设备未连接". `Detail` is always the transport ("蓝牙"), never a connection
+  or freshness state.
 - Each WinRT operation is wrapped in a deadline (`Await`). When a deadline
   passes, the device is **not** disposed: disposing while an operation is in
   flight blocks until that operation finishes (measured 40 s+). The object is

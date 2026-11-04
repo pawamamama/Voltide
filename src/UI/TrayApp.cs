@@ -239,9 +239,14 @@ namespace Voltide.UI
                         {
                             row.Value = "—";
                         }
-                        else
+                        else if (s.Reading.Sleeping)
                         {
                             row.Value = "休眠中";
+                        }
+                        else
+                        {
+                            // No link at all: not asleep, just not connected.
+                            row.Value = "未连接";
                         }
                     }
 

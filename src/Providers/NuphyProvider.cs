@@ -38,6 +38,7 @@ namespace Voltide.Providers
     {
         private const ushort NuphyVid = 0x19F5;
         private const ushort WiredPid = 0xA011;
+        private const ushort DonglePid = 0x2620;   // "Node 75 LP Dongle"
         private const int FrameSize = 65;
 
         private const byte CmdMode = 0x04;
@@ -156,7 +157,10 @@ namespace Voltide.Providers
                     if (mode < 0 || mode > 3) mode = 1;
                     wired = wired || mode == 0;
 
-                    r.Detail = ModeText(mode);
+                    // Detail names the transport, nothing else. The Node 75
+                    // dongle answers the mode probe with 0 even in wireless mode,
+                    // so the PID decides before the reply does.
+                    r.Detail = IsDongle(device) ? "2.4G" : ModeText(mode);
 
                     bool sent2 = false;
                     ushort battOffset = (ushort)(mode * ModeBlockSize + BatteryInBlock);
@@ -295,6 +299,11 @@ namespace Voltide.Providers
             return pid == WiredPid || Contains(path, "pid_a011");
         }
 
+        private static bool IsDongle(DeviceInfo d)
+        {
+            return d.ProductId == DonglePid || Contains(d.HidPath, "pid_2620");
+        }
+
         private static bool IsMi01(string path)
         {
             return Contains(path, "mi_01");
@@ -306,12 +315,16 @@ namespace Voltide.Providers
                    s.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        /// <summary>
+        /// Transport label only (one slot on the card). Mode 2 and 3 are the two
+        /// Bluetooth slots and both simply mean "蓝牙"; the slot number is not a
+        /// transport.
+        /// </summary>
         private static string ModeText(int mode)
         {
             if (mode == 0) return "USB 有线";
-            if (mode == 1) return "2.4G 无线";
-            if (mode == 2) return "蓝牙 1";
-            if (mode == 3) return "蓝牙 2";
+            if (mode == 1) return "2.4G";
+            if (mode == 2 || mode == 3) return "蓝牙";
             return "无线";
         }
 
