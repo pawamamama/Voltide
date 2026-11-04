@@ -357,7 +357,10 @@ namespace Voltide.Providers
             {
                 reading.Charging = true;
                 reading.ChargingKnown = false;
-                if (string.IsNullOrEmpty(reading.Detail)) reading.Detail = "BLE 有线";
+                if (string.IsNullOrEmpty(reading.Detail))
+                {
+                    reading.Detail = wired ? "BLE 有线" : "BLE 无线";
+                }
             }
 
             StoreCache(reading);
