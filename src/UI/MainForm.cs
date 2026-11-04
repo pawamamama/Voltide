@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using Voltide.Core;
@@ -497,13 +498,22 @@ namespace Voltide.UI
             foreach (DeviceSnapshot s in input)
             {
                 string key = s.Info.Brand + "|" + s.Info.Model;
+                string loose = LooseKey(s.Info);
 
                 int index;
                 if (!slot.TryGetValue(key, out index))
                 {
-                    slot[key] = result.Count;
-                    result.Add(s);
-                    continue;
+                    // The same keyboard can arrive twice: once as a USB HID
+                    // transport and once as its paired BLE device, with
+                    // different brand/model strings. Fall back to the
+                    // normalised device name before adding a second card.
+                    if (loose == null || !slot.TryGetValue("~" + loose, out index))
+                    {
+                        slot[key] = result.Count;
+                        if (loose != null) slot["~" + loose] = result.Count;
+                        result.Add(s);
+                        continue;
+                    }
                 }
 
                 DeviceSnapshot kept = result[index];
@@ -511,10 +521,20 @@ namespace Voltide.UI
                 if (s.Reading.Online && !kept.Reading.Online)
                 {
                     result[index] = s;          // the live transport wins
+                    slot[key] = index;
                 }
                 else if (!s.Reading.Online && kept.Reading.Online)
                 {
                     // keep the live one
+                }
+                else if (s.Reading.Percent.HasValue && !kept.Reading.Percent.HasValue)
+                {
+                    result[index] = s;          // prefer the transport with a gauge
+                    slot[key] = index;
+                }
+                else if (!s.Reading.Percent.HasValue && kept.Reading.Percent.HasValue)
+                {
+                    // keep the one with a reading
                 }
                 else
                 {
@@ -523,6 +543,36 @@ namespace Voltide.UI
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Name with punctuation, a trailing transport suffix and a leading
+        /// "NuPhy" removed: "NuPhy Node 75 LP" and "Node 75 LP-1" both become
+        /// "node75lp". Returns null for names too short to be meaningful.
+        /// </summary>
+        private static string LooseKey(DeviceInfo info)
+        {
+            if (info == null) return null;
+
+            string text = info.Name;
+            if (string.IsNullOrEmpty(text)) text = info.Brand + " " + info.Model;
+            if (string.IsNullOrEmpty(text)) return null;
+
+            string lower = text.ToLowerInvariant();
+            StringBuilder sb = new StringBuilder(lower.Length);
+            for (int i = 0; i < lower.Length; i++)
+            {
+                char c = lower[i];
+                if (char.IsLetterOrDigit(c)) sb.Append(c);
+            }
+
+            string s = sb.ToString();
+            int end = s.Length;
+            while (end > 0 && char.IsDigit(s[end - 1])) end--;
+            s = s.Substring(0, end);
+
+            if (s.StartsWith("nuphy", StringComparison.Ordinal)) s = s.Substring(5);
+            return s.Length >= 4 ? s : null;
         }
 
         /// <summary>
