@@ -220,34 +220,40 @@ namespace Voltide.UI
                     {
                         row.Kind = MenuRowKind.Asleep;
 
-                        int? last = _form.LastPercent(s.Info.Id);
-                        if (last.HasValue)
-                        {
-                            // Still paired, just idle: show the last known level in grey
-                            // instead of a blank, same rule as the card.
-                            row.Percent = last.Value;
-                            row.Value = last.Value >= 100 ? "Full" : last.Value + "%";
-                            row.GreyValue = true;
-                        }
-                        else if (s.Reading.Charging)
+                        if (s.Reading.Charging)
                         {
                             // Wired-only transports answer without a gauge. Show
                             // charging even when the provider could only infer it
-                            // from the cable, matching the card status.
+                            // from the cable, matching the card's "充电中 · 读不到".
+                            // This must win over the last known percentage: the
+                            // old value belongs to the wireless session and
+                            // would make a charging device look idle.
                             row.Value = "充电中";
-                        }
-                        else if (s.Reading.Online)
-                        {
-                            row.Value = "—";
-                        }
-                        else if (s.Reading.Sleeping)
-                        {
-                            row.Value = "休眠中";
                         }
                         else
                         {
-                            // No link at all: not asleep, just not connected.
-                            row.Value = "未连接";
+                            int? last = _form.LastPercent(s.Info.Id);
+                            if (last.HasValue)
+                            {
+                                // Still paired, just idle: show the last known level in grey
+                                // instead of a blank, same rule as the card.
+                                row.Percent = last.Value;
+                                row.Value = last.Value >= 100 ? "Full" : last.Value + "%";
+                                row.GreyValue = true;
+                            }
+                            else if (s.Reading.Online)
+                            {
+                                row.Value = "—";
+                            }
+                            else if (s.Reading.Sleeping)
+                            {
+                                row.Value = "休眠中";
+                            }
+                            else
+                            {
+                                // No link at all: not asleep, just not connected.
+                                row.Value = "未连接";
+                            }
                         }
                     }
 
