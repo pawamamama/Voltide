@@ -50,6 +50,22 @@ namespace Voltide.Providers
     ///   Wired query, verified 2026-11-04 on 320F:2289:
     ///     TX 04 01 00 1A ...
     ///     RX 04 01 00 1A 00 00 00 00 57 01 ...   (0x57 = 87%, charging)
+    ///
+    /// Link heartbeat, verified 2026-11-04 on the 2.4G receiver:
+    ///   the dongle pushes a 64-byte vendor report every ~340 ms on the same
+    ///   interrupt-IN channel, whether the mouse is on or off:
+    ///
+    ///     04 AA 00 AA 00 00 00 00 FF ...   mouse powered, link up
+    ///     04 AA 00 AA 00 00 00 00 00 ...   mouse switched off, link down
+    ///
+    ///   byte 8 is the link flag. This matters because the dongle CACHES the
+    ///   last battery reply: after the mouse is switched off the 0x1A query
+    ///   still returns the old 90% byte-for-byte, forever. The heartbeat is
+    ///   the only liveness signal on this channel. It is told apart from a
+    ///   battery reply by bytes 1 and 3 (0xAA/0xAA vs 0x00/0x1A).
+    ///
+    ///   Right after the link comes up the first 0x1A reply is an all-zero
+    ///   payload (04 00 00 1A 00 ...). That is "not ready yet", not 0%.
     /// </summary>
     public class DeluxProvider : IDeviceProvider
     {
@@ -65,6 +81,11 @@ namespace Voltide.Providers
 
         private const int PercentIndex = 8;
         private const int ChargingIndex = 9;
+
+        // Link heartbeat: 04 AA 00 AA ... FF (up) / 00 (down) every ~340 ms.
+        private const byte HeartbeatMarker = 0xAA;
+        private const int LinkIndex = 8;
+        private const int HeartbeatTimeoutMs = 600;
 
         public string Name { get { return "Delux HID"; } }
 
@@ -125,6 +146,23 @@ namespace Voltide.Providers
                 {
                     s.Flush(30);
 
+                    // The 0x1A answer is cached by the receiver and keeps coming
+                    // after the mouse is switched off. The heartbeat is the only
+                    // trustworthy liveness signal on the wireless transport.
+                    if (device.ProductId == WirelessPid)
+                    {
+                        bool linked;
+                        byte[] heartbeat;
+                        if (TryHeartbeat(s, HeartbeatTimeoutMs, out linked, out heartbeat) && !linked)
+                        {
+                            r.Sleeping = true;
+                            r.Detail = "2.4G";
+                            r.Raw = Hex(heartbeat);
+                            r.Error = "设备休眠";
+                            return r;
+                        }
+                    }
+
                     byte[] resp = null;
 
                     for (int attempt = 0; attempt < 3 && resp == null; attempt++)
@@ -151,6 +189,15 @@ namespace Voltide.Providers
                     }
 
                     r.Raw = Hex(resp);
+
+                    // First reply after the link comes up is all zeroes.
+                    if (IsEmptyPayload(resp))
+                    {
+                        r.Sleeping = true;
+                        r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
+                        r.Error = "设备未就绪";
+                        return r;
+                    }
 
                     int level = resp[PercentIndex];
                     if (level > 100 || resp[ChargingIndex] > 1)
@@ -182,6 +229,47 @@ namespace Voltide.Providers
             cmd[0] = ReportId;
             cmd[3] = CmdBattery;
             return cmd;
+        }
+
+        /// <summary>All payload bytes zero: the receiver has no reading yet.</summary>
+        private static bool IsEmptyPayload(byte[] frame)
+        {
+            for (int i = PercentIndex; i < frame.Length; i++)
+            {
+                if (frame[i] != 0) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Reads the unsolicited link heartbeat. Returns true when one arrived;
+        /// connected is byte 8 (0xFF = link up, 0x00 = mouse switched off).
+        /// Battery replies and query echoes are ignored while waiting.
+        /// </summary>
+        private static bool TryHeartbeat(HidSession s, int timeoutMs, out bool connected, out byte[] frame)
+        {
+            connected = false;
+            frame = null;
+
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < timeoutMs)
+            {
+                int remaining = timeoutMs - (int)clock.ElapsedMilliseconds;
+                byte[] p = s.Read(Math.Max(1, remaining));
+                if (p == null) break;
+
+                if (p.Length > LinkIndex &&
+                    p[0] == ReportId &&
+                    p[1] == HeartbeatMarker &&
+                    p[3] == HeartbeatMarker)
+                {
+                    frame = p;
+                    connected = p[LinkIndex] != 0;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

@@ -582,10 +582,12 @@ namespace Voltide.UI
                     ? (shown.Value >= 100 ? "Full" : shown.Value.ToString() + "%")
                     : "--";
 
-                // Three states only: charging, discharging, asleep. A device that is
-                // awake but has not answered yet is shown as asleep — the distinction
-                // meant nothing to the reader and only added a fourth look.
-                if (r.Sleeping || !r.Online || !r.Percent.HasValue) t.Status = "设备休眠中";
+                // Charging, discharging, unreadable, asleep. A device that answered
+                // but has no percentage is not asleep: a Bluetooth Xbox pad and a
+                // wired-only transport both return "no battery" while staying fully
+                // connected. Saying so is more honest than greying the card out.
+                if (r.Sleeping || !r.Online) t.Status = "设备休眠中";
+                else if (!r.Percent.HasValue) t.Status = "电量不可读";
                 else if (r.Charging) t.Status = "电池充电中";
                 else t.Status = "电池放电中";
 

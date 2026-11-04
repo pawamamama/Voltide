@@ -178,3 +178,21 @@
   also has `FF04`, look for a device-identifying query (the `0x44` status block
   answers 14 bytes and is not decoded yet) before trusting the label.
 - **Related:** `docs/logs/2026-11-04-aula-protocol.md`, README support list.
+
+## KI-12 — Xbox-compatible pad over Bluetooth exposes no battery to Windows
+
+- **Status:** By design (current scope); vendor protocol unknown
+- **Area:** `src/Providers/XInputProvider.cs`
+- **Symptom:** A Bluetooth pad stays on screen as connected but shows
+  "电量不可读" with no percentage.
+- **Cause:** The 致动-S 超级传奇 tested on 2026-11-04 enumerates as classic
+  Bluetooth HID (BTHENUM, HID service `0x1124`), not BLE:
+  `BluetoothLEDevice.FromBluetoothAddressAsync` returns `null`, there is no
+  GATT service list, no Battery-class PnP node and no HID feature report.
+  XInput returns `BATTERY_TYPE_DISCONNECTED` (type 0) for Bluetooth pads.
+- **Impact:** Windows standard APIs cannot read it. The phone app's ~58% comes
+  from a vendor channel that has not been reversed.
+- **Mitigation:** Capture the vendor app's Bluetooth traffic or locate a private
+  HID report; until then the card stays online and says the value is
+  unreadable instead of pretending the pad is asleep.
+- **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.

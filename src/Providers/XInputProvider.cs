@@ -258,11 +258,17 @@ namespace Voltide.Providers
                 // behind by a cable -> wireless switch. Level 0 here means
                 // "no reading", not "empty": turning it into 5% is how the
                 // panel grew two identical bogus cards.
-                r.Sleeping = true;
+                //
+                // The pad itself is alive (XInputGetState answered), so this is
+                // NOT a sleeping device. Keep the card online and let the UI say
+                // "电量不可读": the pad is connected, Windows simply has no
+                // battery value for it on this transport.
+                r.Online = true;
+                r.Sleeping = false;
                 r.Percent = null;
                 r.Level = BatteryLevel.Unknown;
-                r.Detail = "XInput 无电量信息";
-                r.Error = "XInput 未提供电量";
+                r.Detail = "蓝牙手柄";
+                r.Error = "蓝牙手柄电量不可读";
                 r.Raw = "type=0 level=" + info.BatteryLevel;
                 return r;
             }
