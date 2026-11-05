@@ -53,21 +53,22 @@ namespace Voltide.Providers
     ///     TX 04 01 00 1A ...
     ///     RX 04 01 00 1A 00 00 00 00 57 01 ...   (0x57 = 87%, charging)
     ///
-    /// Link heartbeat, verified 2026-11-04 on the 2.4G receiver:
-    ///   the dongle pushes a 64-byte vendor report every ~340 ms on the same
-    ///   interrupt-IN channel, whether the mouse is on or off:
+    /// Liveness, verified 2026-11-05 on the 2.4G receiver:
+    ///   this firmware does NOT push the ~340 ms heartbeat reliably; a
+    ///   long-idle dongle sends none (probe: 0 in 8 s, mouse connected). What
+    ///   it does do is repeat the 0x1A frame every ~2.4 s after a query, but
+    ///   ONLY while the mouse's RF link is up:
     ///
-    ///     04 AA 00 AA 00 00 00 00 FF ...   mouse powered, link up
-    ///     04 AA 00 AA 00 00 00 00 00 ...   mouse switched off, link down
+    ///     mouse on:  reply at ~1 ms, then another at ~2.4 s, ~4.8 s, ...
+    ///     mouse off: a single cached reply at ~1 ms, nothing after it
     ///
-    ///   byte 8 is the link flag. This matters because the dongle CACHES the
-    ///   last battery reply: after the mouse is switched off the 0x1A query
-    ///   still returns the old 90% byte-for-byte, forever. The heartbeat is
-    ///   the only liveness signal on this channel. It is told apart from a
-    ///   battery reply by bytes 1 and 3 (0xAA/0xAA vs 0x00/0x1A).
-    ///
-    ///   Right after the link comes up the first 0x1A reply is an all-zero
-    ///   payload (04 00 00 1A 00 ...). That is "not ready yet", not 0%.
+    ///   The provider waits ~3.2 s and uses a 00 heartbeat as the definitive
+    ///   off signal. When the dongle sends no heartbeat at all (this firmware
+    ///   stops the cadence after a long idle), it trusts the 0x1A reply:
+    ///   rejecting it would mark a connected mouse as 设备休眠中, which is
+    ///   worse. A 00 heartbeat means sleep; no reply at all means sleep.
+    ///   Right after the link comes up the first 0x1A reply can be all zero
+    ///   (04 00 00 1A 00 ...); that is "not ready yet", not 0%.
     /// </summary>
     public class DeluxProvider : IDeviceProvider
     {
@@ -84,14 +85,9 @@ namespace Voltide.Providers
         private const int PercentIndex = 8;
         private const int ChargingIndex = 9;
 
-        // Link heartbeat: 04 AA 00 AA ... FF (up) / 00 (down) every ~340 ms.
-        private const byte HeartbeatMarker = 0xAA;
-        private const int LinkIndex = 8;
-        private const int HeartbeatTimeoutMs = 600;
-
-        // Extra window to catch a heartbeat after the battery reply: a
-        // long-idle dongle stops the ~340 ms cadence until it is queried.
-        private const int HeartbeatConfirmMs = 400;
+        // After a query the dongle repeats 0x1A every ~2.4 s while the link
+        // is up. Wait long enough to see the second reply.
+        private const int BatteryWindowMs = 3200;
 
         public string Name { get { return "Delux HID"; } }
 
@@ -147,60 +143,50 @@ namespace Voltide.Providers
             try
             {
                 byte[] cmd = NewQuery();
-                bool linkConfirmed = false;
-
                 using (HidSession s = new HidSession(device.HidPath, FrameSize, FrameSize))
                 {
                     s.Flush(30);
 
-                    // The 0x1A answer is cached by the receiver and keeps coming
-                    // after the mouse is switched off, so the heartbeat's link
-                    // byte is the only trustworthy off signal. A MISSING
-                    // heartbeat is not evidence of sleep: this morning's probe
-                    // showed a long-idle dongle stops the ~340 ms cadence until
-                    // it is queried again, so fall through to the query and
-                    // confirm the link afterwards.
+                    byte[] resp;
+                    int replies;
+
+                    // WriteFile is the path the vendor software uses; keep
+                    // SET_REPORT as a fallback for firmware that only takes it.
+                    if (!s.Write(cmd, 400) && !s.SetOutputReport(cmd))
+                    {
+                        r.Error = "发送失败（设备被占用？）";
+                        return r;
+                    }
+
                     if (device.ProductId == WirelessPid)
                     {
-                        bool linked;
-                        byte[] heartbeat;
-                        if (TryHeartbeat(s, HeartbeatTimeoutMs, out linked, out heartbeat))
+                        // A 00 heartbeat is a definitive "link down". When the
+                        // dongle sends no heartbeat at all (this firmware stops
+                        // the cadence after a long idle), trust the battery
+                        // reply: a powered-off mouse replays the cached value,
+                        // but refusing the reading turns a connected mouse into
+                        // 设备休眠中, which is worse.
+                        bool linkDown;
+                        resp = CollectBattery(s, BatteryWindowMs, out replies, out linkDown);
+                        if (resp == null || linkDown)
                         {
-                            if (!linked)
-                            {
-                                r.Sleeping = true;
-                                r.Detail = "2.4G";
-                                r.Raw = Hex(heartbeat);
-                                r.Error = "设备休眠";
-                                return r;
-                            }
-                            linkConfirmed = true;
-                        }
-                    }
-
-                    byte[] resp = null;
-
-                    for (int attempt = 0; attempt < 3 && resp == null; attempt++)
-                    {
-                        if (attempt > 0) System.Threading.Thread.Sleep(120);
-
-                        // WriteFile is the path the vendor software uses; keep
-                        // SET_REPORT as a fallback for firmware that only takes it.
-                        bool sent = s.Write(cmd, 400) || s.SetOutputReport(cmd);
-                        if (!sent)
-                        {
-                            r.Error = "发送失败（设备被占用？）";
+                            r.Sleeping = true;
+                            r.Detail = "2.4G";
+                            r.Raw = resp == null ? "" : Hex(resp);
+                            r.Error = "设备休眠";
                             return r;
                         }
-
-                        resp = WaitFor(s, 700);
                     }
-
-                    if (resp == null)
+                    else
                     {
-                        r.Sleeping = true;
-                        r.Error = "设备休眠";
-                        return r;
+                        // Wired: a single reply is the whole protocol.
+                        resp = WaitFor(s, 700);
+                        if (resp == null)
+                        {
+                            r.Sleeping = true;
+                            r.Error = "设备休眠";
+                            return r;
+                        }
                     }
 
                     r.Raw = Hex(resp);
@@ -258,38 +244,11 @@ namespace Voltide.Providers
                     else
                     {
                         // 2.4G reports the real cell level, charging or not.
+                        // The link was already confirmed by the repeated 0x1A
+                        // replies, so the charge byte is a valid reading.
                         r.Percent = level;
                         r.Level = BatteryMath.FromPercent(level);
                         r.Detail = "2.4G";
-
-                        // A long-idle dongle stops the heartbeat cadence, so a
-                        // missing heartbeat must not read as "asleep". Confirm
-                        // the link after the query: a link-down heartbeat means
-                        // the value was the receiver's cache; no heartbeat at
-                        // all means the value cannot be confirmed, so downgrade
-                        // the charge certainty instead of dropping the reading.
-                        if (!linkConfirmed)
-                        {
-                            bool hbLinked;
-                            byte[] hb;
-                            bool hbHeard = TryHeartbeat(s, HeartbeatConfirmMs, out hbLinked, out hb);
-                            if (hbHeard && !hbLinked)
-                            {
-                                r.Sleeping = true;
-                                r.Error = "设备休眠";
-                                return r;
-                            }
-                            if (hbHeard)
-                            {
-                                linkConfirmed = true;
-                            }
-                        }
-
-                        if (!linkConfirmed)
-                        {
-                            r.ChargingKnown = false;
-                            r.Detail = "2.4G（心跳未确认）";
-                        }
                     }
                 }
             }
@@ -320,34 +279,43 @@ namespace Voltide.Providers
         }
 
         /// <summary>
-        /// Reads the unsolicited link heartbeat. Returns true when one arrived;
-        /// connected is byte 8 (0xFF = link up, 0x00 = mouse switched off).
-        /// Battery replies and query echoes are ignored while waiting.
+        /// Reads 0x1A replies for the window and returns the last one. count is
+        /// how many arrived. linkDown is set when a 04 AA ... 00 heartbeat is
+        /// seen; that remains the only definitive "mouse is off" signal.
         /// </summary>
-        private static bool TryHeartbeat(HidSession s, int timeoutMs, out bool connected, out byte[] frame)
+        private static byte[] CollectBattery(
+            HidSession s, int windowMs, out int count, out bool linkDown)
         {
-            connected = false;
-            frame = null;
+            count = 0;
+            linkDown = false;
+            byte[] last = null;
 
             System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-            while (clock.ElapsedMilliseconds < timeoutMs)
+            while (clock.ElapsedMilliseconds < windowMs)
             {
-                int remaining = timeoutMs - (int)clock.ElapsedMilliseconds;
+                int remaining = windowMs - (int)clock.ElapsedMilliseconds;
                 byte[] p = s.Read(Math.Max(1, remaining));
                 if (p == null) break;
 
-                if (p.Length > LinkIndex &&
+                if (p.Length > 8 &&
                     p[0] == ReportId &&
-                    p[1] == HeartbeatMarker &&
-                    p[3] == HeartbeatMarker)
+                    p[1] == 0xAA &&
+                    p[3] == 0xAA)
                 {
-                    frame = p;
-                    connected = p[LinkIndex] != 0;
-                    return true;
+                    if (p[8] == 0) linkDown = true;
+                    continue;
+                }
+
+                if (p.Length > ChargingIndex &&
+                    p[0] == ReportId &&
+                    p[3] == CmdBattery)
+                {
+                    count++;
+                    last = p;
                 }
             }
 
-            return false;
+            return last;
         }
 
         /// <summary>
