@@ -89,6 +89,10 @@ namespace Voltide.Providers
         private const int LinkIndex = 8;
         private const int HeartbeatTimeoutMs = 600;
 
+        // Extra window to catch a heartbeat after the battery reply: a
+        // long-idle dongle stops the ~340 ms cadence until it is queried.
+        private const int HeartbeatConfirmMs = 400;
+
         public string Name { get { return "Delux HID"; } }
 
         public List<DeviceInfo> Discover(List<HidDeviceInfo> catalog)
@@ -143,38 +147,34 @@ namespace Voltide.Providers
             try
             {
                 byte[] cmd = NewQuery();
+                bool linkConfirmed = false;
 
                 using (HidSession s = new HidSession(device.HidPath, FrameSize, FrameSize))
                 {
                     s.Flush(30);
 
                     // The 0x1A answer is cached by the receiver and keeps coming
-                    // after the mouse is switched off. The heartbeat is the only
-                    // trustworthy liveness signal on the wireless transport.
+                    // after the mouse is switched off, so the heartbeat's link
+                    // byte is the only trustworthy off signal. A MISSING
+                    // heartbeat is not evidence of sleep: this morning's probe
+                    // showed a long-idle dongle stops the ~340 ms cadence until
+                    // it is queried again, so fall through to the query and
+                    // confirm the link afterwards.
                     if (device.ProductId == WirelessPid)
                     {
                         bool linked;
                         byte[] heartbeat;
-                        bool heard = TryHeartbeat(s, HeartbeatTimeoutMs, out linked, out heartbeat);
-                        if (!heard)
+                        if (TryHeartbeat(s, HeartbeatTimeoutMs, out linked, out heartbeat))
                         {
-                            // The receiver caches the last 0x1A answer forever,
-                            // so a silent heartbeat channel is not evidence that
-                            // the link is up. The dongle pushes a heartbeat
-                            // every ~340 ms whether the mouse is on or off;
-                            // without one this value cannot be called live.
-                            r.Sleeping = true;
-                            r.Detail = "2.4G";
-                            r.Error = "未收到链路心跳";
-                            return r;
-                        }
-                        if (!linked)
-                        {
-                            r.Sleeping = true;
-                            r.Detail = "2.4G";
-                            r.Raw = Hex(heartbeat);
-                            r.Error = "设备休眠";
-                            return r;
+                            if (!linked)
+                            {
+                                r.Sleeping = true;
+                                r.Detail = "2.4G";
+                                r.Raw = Hex(heartbeat);
+                                r.Error = "设备休眠";
+                                return r;
+                            }
+                            linkConfirmed = true;
                         }
                     }
 
@@ -261,6 +261,35 @@ namespace Voltide.Providers
                         r.Percent = level;
                         r.Level = BatteryMath.FromPercent(level);
                         r.Detail = "2.4G";
+
+                        // A long-idle dongle stops the heartbeat cadence, so a
+                        // missing heartbeat must not read as "asleep". Confirm
+                        // the link after the query: a link-down heartbeat means
+                        // the value was the receiver's cache; no heartbeat at
+                        // all means the value cannot be confirmed, so downgrade
+                        // the charge certainty instead of dropping the reading.
+                        if (!linkConfirmed)
+                        {
+                            bool hbLinked;
+                            byte[] hb;
+                            bool hbHeard = TryHeartbeat(s, HeartbeatConfirmMs, out hbLinked, out hb);
+                            if (hbHeard && !hbLinked)
+                            {
+                                r.Sleeping = true;
+                                r.Error = "设备休眠";
+                                return r;
+                            }
+                            if (hbHeard)
+                            {
+                                linkConfirmed = true;
+                            }
+                        }
+
+                        if (!linkConfirmed)
+                        {
+                            r.ChargingKnown = false;
+                            r.Detail = "2.4G（心跳未确认）";
+                        }
                     }
                 }
             }
