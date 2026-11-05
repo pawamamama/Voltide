@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Voltide.Core;
 using Voltide.Interop;
 
@@ -62,11 +63,13 @@ namespace Voltide.Providers
     ///     mouse on:  reply at ~1 ms, then another at ~2.4 s, ~4.8 s, ...
     ///     mouse off: a single cached reply at ~1 ms, nothing after it
     ///
-    ///   The provider waits ~3.2 s and uses a 00 heartbeat as the definitive
-    ///   off signal. When the dongle sends no heartbeat at all (this firmware
-    ///   stops the cadence after a long idle), it trusts the 0x1A reply:
-    ///   rejecting it would mark a connected mouse as 设备休眠中, which is
-    ///   worse. A 00 heartbeat means sleep; no reply at all means sleep.
+    ///   The provider waits ~0.9 s for a 00 heartbeat and otherwise trusts the
+    ///   0x1A reply: rejecting it would mark a connected mouse as 设备休眠中,
+    ///   which is worse. There is no reliable off signal on this firmware
+    ///   (probe: no heartbeat in 8 s, feature reports err 87), so a powered-off
+    ///   mouse can replay its last value. As a best effort the provider also
+    ///   marks the card asleep after 3 minutes with an unchanged frame AND no
+    ///   system input; actively using the PC keeps it online.
     ///   Right after the link comes up the first 0x1A reply can be all zero
     ///   (04 00 00 1A 00 ...); that is "not ready yet", not 0%.
     /// </summary>
@@ -85,9 +88,32 @@ namespace Voltide.Providers
         private const int PercentIndex = 8;
         private const int ChargingIndex = 9;
 
-        // After a query the dongle repeats 0x1A every ~2.4 s while the link
-        // is up. Wait long enough to see the second reply.
-        private const int BatteryWindowMs = 3200;
+        // A heartbeat, when this firmware sends one at all, arrives every
+        // ~340 ms. One short window is enough to catch a 00 link-down frame;
+        // the immediate 0x1A reply is used regardless.
+        private const int BatteryWindowMs = 900;
+
+        // This firmware has no reliable on/off signal: a powered-off mouse
+        // replays its last 0x1A frame and sends no heartbeat. After this long
+        // with an unchanged frame AND no user input, treat it as asleep.
+        private const int StaleAfterMs = 180000;
+        private const int SystemIdleLimitMs = 180000;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LASTINPUTINFO
+        {
+            public uint cbSize;
+            public uint dwTime;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
+        private static readonly object _stateLock = new object();
+        private static readonly Dictionary<string, string> _lastRaw =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, DateTime> _lastChange =
+            new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
         public string Name { get { return "Delux HID"; } }
 
@@ -243,9 +269,18 @@ namespace Voltide.Providers
                     }
                     else
                     {
+                        if (IsStale(device.Id, level, chargeByte))
+                        {
+                            r.Online = false;
+                            r.Sleeping = true;
+                            r.Detail = "2.4G";
+                            r.Error = "无新数据（可能已关闭）";
+                            return r;
+                        }
+
                         // 2.4G reports the real cell level, charging or not.
-                        // The link was already confirmed by the repeated 0x1A
-                        // replies, so the charge byte is a valid reading.
+                        // The charge byte is a valid reading; the stale check
+                        // above only covers the "no on/off signal" case.
                         r.Percent = level;
                         r.Level = BatteryMath.FromPercent(level);
                         r.Detail = "2.4G";
@@ -266,6 +301,37 @@ namespace Voltide.Providers
             cmd[0] = ReportId;
             cmd[3] = CmdBattery;
             return cmd;
+        }
+
+        private static bool IsStale(string id, int level, int chargeByte)
+        {
+            string raw = level + ":" + chargeByte;
+            DateTime now = DateTime.Now;
+            DateTime changed;
+
+            lock (_stateLock)
+            {
+                string previous;
+                if (!_lastRaw.TryGetValue(id, out previous) || previous != raw)
+                {
+                    _lastRaw[id] = raw;
+                    _lastChange[id] = now;
+                    return false;
+                }
+
+                if (!_lastChange.TryGetValue(id, out changed)) changed = now;
+            }
+
+            if ((now - changed).TotalMilliseconds < StaleAfterMs) return false;
+            return SystemIdleMs() >= SystemIdleLimitMs;
+        }
+
+        private static int SystemIdleMs()
+        {
+            LASTINPUTINFO info = new LASTINPUTINFO();
+            info.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO));
+            if (!GetLastInputInfo(ref info)) return 0;
+            return unchecked(Environment.TickCount - (int)info.dwTime);
         }
 
         /// <summary>All payload bytes zero: the receiver has no reading yet.</summary>
