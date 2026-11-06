@@ -1,0 +1,10 @@
+EVIDENCE_CREATED_AT=2026-11-05 13:06:13 +0000
+PWD=/d/claudework/Voltide
+REQUESTED_COMMAND=powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
+ACTUAL_COMMAND=powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
+Compiling GUI (34 files)...
+Compiling console test build...
+
+GUI  -> D:\claudework\Voltide\Voltide.exe  (160,256 bytes)
+Test -> D:\claudework\Voltide\Voltide-Test.exe  (160,256 bytes)
+BUILD_EXIT=0

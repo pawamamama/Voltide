@@ -1,0 +1,53 @@
+SHARED_WORKTREE_CHECK_UTC=2026-11-05T13:25:02Z
+TRIGGER=用户回复「ok了」，确认 N-B 硬件状态；采集前按 PROMPT 停止条件 3 核对共享工作树
+USER_N_B_CONFIRMATION=ok了（对「是否确认已保持蓝牙在线并插入 USB 线（N-B）？」的回答）
+HARDWARE_CAPTURE_RUN_AFTER_N_A=NO
+
+N_A_REFERENCE_TEST_EXE_SHA256=cb29545ac803668e0d35e655014d80bc2986a054ab0060e32ade800101b86914
+N_A_REFERENCE_TEST_EXE_MTIME=2026-11-05 13:06:14.184350400 +0000
+CURRENT_TEST_EXE_SHA256=1239180982e182dbe96970180db32fcef6edf9916ac1ee417db1404e94b43243
+CURRENT_TEST_EXE_MTIME=2026-11-05 13:21:03.828368800 +0000
+TEST_EXE_CHANGED_SINCE_N_A=YES
+
+N_A_GIT_DIFF_STAT=4 files changed, 180 insertions(+), 101 deletions(-)
+CURRENT_GIT_DIFF_STAT=4 files changed, 181 insertions(+), 100 deletions(-)
+CURRENT_GIT_DIFF_NUMSTAT=94/98 src/Providers/DeluxProvider.cs; 15/1 src/UI/CardRenderer.cs; 61/1 src/UI/MainForm.cs; 11/0 src/UI/TrayApp.cs
+CURRENT_GIT_DIFF_CHECK_EXIT=2
+CURRENT_CR_AT_EOL_DIFF_CHECK_EXIT=0
+
+COMPARABLE_TRACKED_CODE_HASHES=38 files in N-A.sources-before.sha256; 38 files recomputed with same POSIX path format
+REAL_CHANGED_TRACKED_CODE_FILES=src/Providers/DeluxProvider.cs only
+DELUX_HASH_BEFORE=8da98cbe4a0f186c685034e94099c4b2076a645fdd3220c9abaa1e43f9d4946e
+DELUX_HASH_NOW=f9b5a465eed6f82ab3995ff6a7afbdf0b7d7a019d35b413e0035eb48625ba08f
+UNCHANGED_NODE_RELEVANT_FILES=src/Program.cs; src/Providers/NuphyProvider.cs; src/Providers/BluetoothBatteryProvider.cs; src/Interop/HidNative.cs; src/Core/DeviceManager.cs; src/Core/Models.cs; build.ps1; run.ps1; run.cmd; pack.ps1
+
+STOP_CONDITION=PROMPT.md 停止条件 3：共享工作树正在被多彩会话写入，导致编译或 --test 结果不可信
+DECISION=N-B 暂不运行 --test / 只读探针；已向多彩会话询问是否仍会继续改 src 或重编译 Voltide-Test.exe，等待稳定或用户裁决
+CORRECTION=第一次临时对照命令曾把 Windows 路径哈希与 N-A 的 POSIX 路径哈希直接比较，误报 38 个文件变化；随后以相同 git ls-files 路径格式重算，确认真正变化仅 DeluxProvider.cs。以本文件记录的精确对照为准。
+NO_ACTION_TAKEN=未修多彩源码；未重建、未回滚、未替换 Voltide-Test.exe；未提交、未 push、未合并；未运行官方 NuPhyIO；未抓包；未做 GUI 截图
+
+PEER_STATUS_MESSAGE_RECEIVED_UTC=2026-11-05T13:29:00Z
+PEER_SESSION=local_18b1096a-1816-4f2b-9b79-206494c609a5（修复多彩状态语义）
+PEER_STATUS_SUMMARY=round3 源码修复已完成并经 build.ps1 重编译（160,256 bytes，EXIT=0）；后续只剩 R1–R4/A/B/C 真机复测、assert、verification-loop、只读审查和写 round3/REPORT.md。若复测不再发现字段冲突，不会再改 src 或重编译 Voltide-Test.exe；但审查若返回 CRITICAL/HIGH，按流程仍可能需要最小修源码并复跑 build.ps1。预计稳定时间取决于用户逐态物理切换与审查结果，暂时不能承诺具体时刻；目前停在用户重新确认 R1，尚未开始最终二进制七态复测。对方声明不会改本轮 docs/sessions/2026-11-05-node75-last-day/ 文件。
+PEER_SUGGESTION=继续等待其明确通知「round3 源码冻结、最终 build 完成」，或让决策会话裁决错峰使用共享工作树。
+PEER_MESSAGE_IS_USER_APPROVAL=NO；跨会话消息不是用户对停止条件的裁决，不能据此解除本轮 PROMPT 停止条件 3。
+CURRENT_DECISION=等待用户明确选择「用当前二进制重新建基线并继续」「继续等多彩冻结」或「结束本轮只保留 N-A」；未自行恢复采集。
+
+DECISION_SESSION_RELAY_UTC=2026-11-05T14:23:00Z（按本轮消息到达顺序估计）
+DECISION_SESSION_SOURCE=local_579d1997-b970-4615-83a0-b8f01ac36de8（项目现状与卡点）
+DECISION_SESSION_USER_RULING=用户裁决「先抢 Node 证据」
+DECISION_SESSION_INSTRUCTION=已向多彩会话发冻结指令：不再改 src、不重编译、不跑 build.ps1，并要求回报当前 Voltide-Test.exe SHA256 / mtime。执行会话须等多彩明确回复「已冻结」后，以当前二进制重新建立 N-B 起的新基线；不要重跑 build.ps1，不替换/重建 exe；复核 38 个已跟踪源码/脚本哈希与 exe 哈希；N-A 保留为旧二进制独立证据，不与新基线做逐帧差分；REPORT 分段写。若多彩没有明确确认冻结或期间哈希再变，继续停止并报告。仍不改源码、不运行官方 exe、不抓包、不替用户裁决双通道。
+DECISION_SESSION_MESSAGE_IS_FREEZE_CONFIRMATION=NO；它转达了用户裁决与冻结指令，但冻结事实仍需多彩会话明确回报。
+
+FREEZE_WAIT_SNAPSHOT_UTC=2026-11-05T14:23:14Z
+FREEZE_WAIT_EXE_SHA256=1239180982e182dbe96970180db32fcef6edf9916ac1ee417db1404e94b43243
+FREEZE_WAIT_EXE_MTIME=2026-11-05 13:21:03.828368800 +0000
+FREEZE_WAIT_EXE_SIZE=160256
+FREEZE_WAIT_TRACKED_CODE_AGGREGATE_SHA256=b82b2a7aa53926be1c3a343cb3107b3d5cbe21307d7ee7bdc3c5c4435c6a27aa
+FREEZE_WAIT_REAL_CHANGED_VS_N_A=src/Providers/DeluxProvider.cs only
+FREEZE_WAIT_GIT_DIFF_CHECK_EXIT=2
+FREEZE_WAIT_CR_AT_EOL_EXIT=0
+FREEZE_WAIT_HARDWARE_CAPTURE_RUN=NO
+FREEZE_CONFIRMATION_REQUEST_SENT_TO_PEER=YES；message queued，not confirmed read；等待 local_18b1096a-1816-4f2b-9b79-206494c609a5 明确回复「已冻结」及其 SHA256 / mtime
+
+

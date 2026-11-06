@@ -1,0 +1,194 @@
+devices: 4
+online  : True
+sleeping: False
+percent : 100%
+charging: False
+chgKnown: False
+detail  : 蓝牙
+error   : 
+online  : True
+sleeping: False
+percent : 100%
+charging: True
+chgKnown: False
+detail  : BLE 有线充电
+error   : 
+online  : True
+sleeping: False
+percent : 68%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+name    : Delux M700 Pro+
+vid/pid : 320F:228A
+online  : True
+sleeping: False
+percent : 92%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+EXIT=0
+devices: 4
+online  : True
+sleeping: False
+percent : 100%
+charging: False
+chgKnown: False
+detail  : 蓝牙
+error   : 
+online  : True
+sleeping: False
+percent : null
+charging: True
+chgKnown: False
+detail  : BLE 有线
+error   : 服务枚举失败（无结果）
+online  : True
+sleeping: False
+percent : 68%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+name    : Delux M700 Pro+
+vid/pid : 320F:228A
+online  : True
+sleeping: False
+percent : 97%
+charging: True
+chgKnown: True
+detail  : 2.4G
+error   : 
+EXIT=0
+devices: 4
+online  : True
+sleeping: False
+percent : 100%
+charging: False
+chgKnown: False
+detail  : 蓝牙
+error   : 
+online  : True
+sleeping: False
+percent : 100%
+charging: True
+chgKnown: False
+detail  : BLE 有线充电
+error   : 
+online  : True
+sleeping: False
+percent : 68%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+name    : Delux M700 Pro+
+vid/pid : 320F:228A
+online  : True
+sleeping: False
+percent : 98%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+EXIT=0
+devices: 4
+online  : True
+sleeping: False
+percent : 100%
+charging: False
+chgKnown: False
+detail  : 蓝牙
+error   : 
+online  : True
+sleeping: False
+percent : 100%
+charging: True
+chgKnown: False
+detail  : BLE 有线充电
+error   : 
+online  : True
+sleeping: False
+percent : 68%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+name    : Delux M700 Pro+
+vid/pid : 320F:2289
+online  : True
+sleeping: False
+percent : null
+charging: True
+chgKnown: False
+detail  : USB 有线 · 充电中
+error   : 有线模式读不到电量
+EXIT=0
+devices: 4
+online  : True
+sleeping: False
+percent : 100%
+charging: False
+chgKnown: False
+detail  : 蓝牙
+error   : 
+online  : True
+sleeping: False
+percent : 100%
+charging: True
+chgKnown: False
+detail  : BLE 有线充电
+error   : 
+online  : True
+sleeping: False
+percent : 67%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+name    : Delux M700 Pro+
+vid/pid : 320F:228A
+online  : True
+sleeping: False
+percent : 95%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+EXIT=0
+devices: 4
+online  : True
+sleeping: False
+percent : 100%
+charging: False
+chgKnown: False
+detail  : 蓝牙
+error   : 
+online  : True
+sleeping: False
+percent : 100%
+charging: True
+chgKnown: False
+detail  : BLE 有线充电
+error   : 
+online  : True
+sleeping: False
+percent : 67%
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 
+name    : Delux M700 Pro+
+vid/pid : 320F:228A
+online  : False
+sleeping: True
+percent : null
+charging: False
+chgKnown: True
+detail  : 2.4G
+error   : 设备休眠
+EXIT=0
+
+EXIT=0

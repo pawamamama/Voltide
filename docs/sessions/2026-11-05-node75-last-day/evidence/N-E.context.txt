@@ -1,0 +1,61 @@
+STATE=N-E
+REQUESTED_HARDWARE_STATE=2.4G 在线 + 插线
+CAPTURE_START_UTC=2026-11-05T15:25:31Z
+PWD=/d/claudework/Voltide
+USER_CONFIRMATION_FILE=/d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-E.confirmation.txt
+USER_CONFIRMATION_SHA256=4091d8d64b9cf7882203f47726d2792ef740eb0c8f6ca7e0f316bbc353de7f2f */d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-E.confirmation.txt
+TEST_EXE=/d/claudework/Voltide/Voltide-Test.exe
+TEST_EXE_SHA256_BEFORE=1239180982e182dbe96970180db32fcef6edf9916ac1ee417db1404e94b43243 */d/claudework/Voltide/Voltide-Test.exe
+TEST_EXE_MTIME_BEFORE=2026-11-05 13:21:03.828368800 +0000
+SOURCE_HASHES_BEFORE_FILE=/d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-E.sources-before.sha256
+COMMANDS=./Voltide-Test.exe --test ; probe-node75.ps1
+
+GIT_STATUS_BEFORE
+## fix/battery-accuracy
+ M src/Providers/DeluxProvider.cs
+ M src/UI/CardRenderer.cs
+ M src/UI/MainForm.cs
+ M src/UI/TrayApp.cs
+?? docs/sessions/2026-11-05-delux-driver-reverse/
+?? docs/sessions/2026-11-05-delux-fix/
+?? docs/sessions/2026-11-05-node75-last-day/
+?? docs/sessions/2026-11-05-node75-reverse/
+?? docs/sessions/2026-11-05-transport-charging-semantics/
+?? run-error.txt
+
+GIT_DIFF_STAT_BEFORE
+ src/Providers/DeluxProvider.cs | 192 ++++++++++++++++++++---------------------
+ src/UI/CardRenderer.cs         |  16 +++-
+ src/UI/MainForm.cs             |  62 ++++++++++++-
+ src/UI/TrayApp.cs              |  11 +++
+ 4 files changed, 181 insertions(+), 100 deletions(-)
+
+CAPTURE_END_UTC=2026-11-05T15:26:01Z
+TEST_EXIT=0
+PROBE_EXIT=0
+TEST_EXE_SHA256_AFTER=1239180982e182dbe96970180db32fcef6edf9916ac1ee417db1404e94b43243 */d/claudework/Voltide/Voltide-Test.exe
+TEST_EXE_MTIME_AFTER=2026-11-05 13:21:03.828368800 +0000
+TEST_EXE_UNCHANGED=YES
+SOURCE_HASHES_AFTER_FILE=/d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-E.sources-after.sha256
+SOURCE_HASHES_UNCHANGED=YES
+EVIDENCE_RELIABLE=YES
+
+GIT_STATUS_AFTER
+## fix/battery-accuracy
+ M src/Providers/DeluxProvider.cs
+ M src/UI/CardRenderer.cs
+ M src/UI/MainForm.cs
+ M src/UI/TrayApp.cs
+?? docs/sessions/2026-11-05-delux-driver-reverse/
+?? docs/sessions/2026-11-05-delux-fix/
+?? docs/sessions/2026-11-05-node75-last-day/
+?? docs/sessions/2026-11-05-node75-reverse/
+?? docs/sessions/2026-11-05-transport-charging-semantics/
+?? run-error.txt
+
+GIT_DIFF_STAT_AFTER
+ src/Providers/DeluxProvider.cs | 192 ++++++++++++++++++++---------------------
+ src/UI/CardRenderer.cs         |  16 +++-
+ src/UI/MainForm.cs             |  62 ++++++++++++-
+ src/UI/TrayApp.cs              |  11 +++
+ 4 files changed, 181 insertions(+), 100 deletions(-)

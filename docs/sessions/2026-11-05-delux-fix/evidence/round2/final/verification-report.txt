@@ -1,0 +1,18 @@
+VERIFICATION REPORT (round2 final binary)
+========================================
+Build:     PASS (1 GUI + 1 Test; EXIT=0)
+Types:     PASS (C# 5 compiler accepted all 34 sources; C# 6+ grep empty)
+Lint:      N/A (no project linter)
+Tests:     PASS (6/6 final --test EXIT=0; 20/20 final assertions)
+Security:  PASS (hardcoded-secret grep empty)
+Diff:      4 source files;  4 files changed, 143 insertions(+), 106 deletions(-)
+DiffCheck: default EXIT=2 due to CRLF; cr-at-eol EXIT=0
+
+Overall:   READY with unverified UI screenshot and E-unreadable state
+
+Unverified:
+1. E-unreadable: real hardware always returned a 0x1A value; state NOT constructed.
+2. Panel/tray/side-menu screenshot: run.cmd left no visible Voltide window; user confirmed 「后台没有」.
+3. D with 2.4G receiver attached lists both 2289 and sleeping 228A; UI collapse not screenshot-verified.
+4. Default git diff --check CRLF mismatch remains; .gitattributes/Git config were NOT changed.
+EXIT=0

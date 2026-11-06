@@ -1,0 +1,3 @@
+## fix/battery-accuracy
+?? docs/sessions/2026-11-05-delux-fix/
+?? docs/sessions/2026-11-05-transport-charging-semantics/

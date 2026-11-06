@@ -1,0 +1,219 @@
+VERIFICATION REPORT
+==================
+STARTED_UTC=2026-11-06T03:31:04Z
+SCOPE=本会话 docs/sessions/2026-11-05-node75-last-day/ 证据与报告；不改 src、不重编译、不跑真机
+SKIPPED_BUILD_RERUN=YES（决策会话禁止；使用 00-build.txt 一次编译记录）
+SKIPPED_HARDWARE_RERUN=YES（用户裁决本轮只做报告与核验收尾）
+
+
+-- Phase 1: 基础文件与构建记录 --
+PASS 基础文档、门禁原文、探针与采集脚本齐全
+PASS 一次 build.ps1 记录完整且 BUILD_EXIT=0
+PASS 构建记录无 error CS / compile failed
+
+-- Phase 2/3: 脚本语法与 Git 门禁 --
+PASS PowerShell 探针语法检查退出 0 且 SYNTAX_OK
+PROBE_SYNTAX_EXIT=0
+PASS 两个采集脚本 bash -n 退出 0
+CAPTURE_SCRIPT_SYNTAX_EXIT=0 CAPTURE_REBASELINE_SYNTAX_EXIT=0
+GIT_DIFF_CHECK_EXIT=2 TRAILING_WS=87 CRLF_WARN=1
+PASS 默认 git diff --check=2、87 条 trailing whitespace、1 条 CRLF 警告（如实保留）
+PASS 一次性 cr-at-eol diff --check 退出 0
+GIT_DIFF_CHECK_CR_AT_EOL_EXIT=0
+PASS git diff --stat 退出 0
+GIT_DIFF_STAT_EXIT=0
+
+-- Phase 4: 旧分段 N-A 至 N-E --
+PASS N-A 六类证据文件齐全
+PASS N-A --test 完整输出且 TEST_EXIT=0
+N-A devices=5 name_lines=5 raw_lines=5 error_lines=5
+PASS N-A 每台设备都有 name/raw/error 行
+PASS N-A 探针完整输出且 PROBE_EXIT=0
+PASS N-A 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-A 用户确认 + 退出码 + 可信性齐全
+PASS N-A 确认文件哈希与 context 一致
+N-A_CONFIRM_HASH_RECORDED=99b44cdc760f6869932e7ed8824c8f02564f833bad6619377b4f3fc4bf81ecfb CURRENT=99b44cdc760f6869932e7ed8824c8f02564f833bad6619377b4f3fc4bf81ecfb
+PASS N-A 源码/脚本哈希前后一致且各 38 行
+PASS N-B 六类证据文件齐全
+PASS N-B --test 完整输出且 TEST_EXIT=0
+N-B devices=6 name_lines=6 raw_lines=6 error_lines=6
+PASS N-B 每台设备都有 name/raw/error 行
+PASS N-B 探针完整输出且 PROBE_EXIT=0
+PASS N-B 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-B 用户确认 + 退出码 + 可信性齐全
+PASS N-B 确认文件哈希与 context 一致
+N-B_CONFIRM_HASH_RECORDED=cd2f62c30368165838534c64728f37565d877a13fe9f3a79bc5a1e62c2fa104f CURRENT=cd2f62c30368165838534c64728f37565d877a13fe9f3a79bc5a1e62c2fa104f
+PASS N-B 源码/脚本哈希前后一致且各 38 行
+PASS N-C 六类证据文件齐全
+PASS N-C --test 完整输出且 TEST_EXIT=0
+N-C devices=6 name_lines=6 raw_lines=6 error_lines=6
+PASS N-C 每台设备都有 name/raw/error 行
+PASS N-C 探针完整输出且 PROBE_EXIT=0
+PASS N-C 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-C 用户确认 + 退出码 + 可信性齐全
+PASS N-C 确认文件哈希与 context 一致
+N-C_CONFIRM_HASH_RECORDED=668d2fee32f621c1474c53938c3519bd9a72523f67ac4d1648261448a2239112 CURRENT=668d2fee32f621c1474c53938c3519bd9a72523f67ac4d1648261448a2239112
+PASS N-C 源码/脚本哈希前后一致且各 38 行
+PASS N-D 六类证据文件齐全
+PASS N-D --test 完整输出且 TEST_EXIT=0
+N-D devices=6 name_lines=6 raw_lines=6 error_lines=6
+PASS N-D 每台设备都有 name/raw/error 行
+PASS N-D 探针完整输出且 PROBE_EXIT=0
+PASS N-D 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-D 用户确认 + 退出码 + 可信性齐全
+PASS N-D 确认文件哈希与 context 一致
+N-D_CONFIRM_HASH_RECORDED=15dddd52a6dcd9c445d06a10131c6ff0428af8d99d50660e087968d113da6950 CURRENT=15dddd52a6dcd9c445d06a10131c6ff0428af8d99d50660e087968d113da6950
+PASS N-D 源码/脚本哈希前后一致且各 38 行
+PASS N-E 六类证据文件齐全
+PASS N-E --test 完整输出且 TEST_EXIT=0
+N-E devices=7 name_lines=7 raw_lines=7 error_lines=7
+PASS N-E 每台设备都有 name/raw/error 行
+PASS N-E 探针完整输出且 PROBE_EXIT=0
+PASS N-E 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-E 用户确认 + 退出码 + 可信性齐全
+PASS N-E 确认文件哈希与 context 一致
+N-E_CONFIRM_HASH_RECORDED=4091d8d64b9cf7882203f47726d2792ef740eb0c8f6ca7e0f316bbc353de7f2f CURRENT=4091d8d64b9cf7882203f47726d2792ef740eb0c8f6ca7e0f316bbc353de7f2f
+PASS N-E 源码/脚本哈希前后一致且各 38 行
+PASS N-A 使用基线 exe cb29545a…
+PASS N-B 使用基线 exe 12391809…
+PASS N-C 使用基线 exe 12391809…
+PASS N-D 使用基线 exe 12391809…
+PASS N-E 使用基线 exe 12391809…
+
+-- Phase 5: 新分段 N-D-rebaseline 至 N-G-rebaseline-full --
+PASS N-D-rebaseline 六类证据文件齐全
+PASS N-D-rebaseline --test 完整输出且 TEST_EXIT=0
+N-D-rebaseline devices=6 name_lines=6 raw_lines=6 error_lines=6
+PASS N-D-rebaseline 每台设备都有 name/raw/error 行
+PASS N-D-rebaseline 探针完整输出且 PROBE_EXIT=0
+PASS N-D-rebaseline 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-D-rebaseline 用户确认 + 退出码 + 可信性齐全
+PASS N-D-rebaseline 确认文件哈希与 context 一致
+N-D-rebaseline_CONFIRM_HASH_RECORDED=8e92ed6eab13444ac51e5c6e6d3a3f654c06673568888a1768484475be7b4cb2 CURRENT=8e92ed6eab13444ac51e5c6e6d3a3f654c06673568888a1768484475be7b4cb2
+PASS N-D-rebaseline 源码/脚本哈希前后一致且各 38 行
+PASS N-E-rebaseline 六类证据文件齐全
+PASS N-E-rebaseline --test 完整输出且 TEST_EXIT=0
+N-E-rebaseline devices=7 name_lines=7 raw_lines=7 error_lines=7
+PASS N-E-rebaseline 每台设备都有 name/raw/error 行
+PASS N-E-rebaseline 探针完整输出且 PROBE_EXIT=0
+PASS N-E-rebaseline 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-E-rebaseline 用户确认 + 退出码 + 可信性齐全
+PASS N-E-rebaseline 确认文件哈希与 context 一致
+N-E-rebaseline_CONFIRM_HASH_RECORDED=531e3676076bf723108d13f3b1e1fc1a626158e89559f396f09946b4374fedb0 CURRENT=531e3676076bf723108d13f3b1e1fc1a626158e89559f396f09946b4374fedb0
+PASS N-E-rebaseline 源码/脚本哈希前后一致且各 38 行
+PASS N-F-rebaseline 六类证据文件齐全
+PASS N-F-rebaseline --test 完整输出且 TEST_EXIT=0
+N-F-rebaseline devices=6 name_lines=6 raw_lines=6 error_lines=6
+PASS N-F-rebaseline 每台设备都有 name/raw/error 行
+PASS N-F-rebaseline 探针完整输出且 PROBE_EXIT=0
+PASS N-F-rebaseline 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-F-rebaseline 用户确认 + 退出码 + 可信性齐全
+PASS N-F-rebaseline 确认文件哈希与 context 一致
+N-F-rebaseline_CONFIRM_HASH_RECORDED=fd659ee5dabbdc5f02d1559a6026fdf6eae47eafcd8d37c973fb8f59d8460740 CURRENT=fd659ee5dabbdc5f02d1559a6026fdf6eae47eafcd8d37c973fb8f59d8460740
+PASS N-F-rebaseline 源码/脚本哈希前后一致且各 38 行
+PASS N-F-rebaseline-retry 六类证据文件齐全
+PASS N-F-rebaseline-retry --test 完整输出且 TEST_EXIT=0
+N-F-rebaseline-retry devices=6 name_lines=6 raw_lines=6 error_lines=6
+PASS N-F-rebaseline-retry 每台设备都有 name/raw/error 行
+PASS N-F-rebaseline-retry 探针完整输出且 PROBE_EXIT=0
+PASS N-F-rebaseline-retry 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-F-rebaseline-retry 用户确认 + 退出码 + 可信性齐全
+PASS N-F-rebaseline-retry 确认文件哈希与 context 一致
+N-F-rebaseline-retry_CONFIRM_HASH_RECORDED=6d4a10797fcc02f54c84f21fc64dd2820010810512f7b15561eaebbf80c87163 CURRENT=6d4a10797fcc02f54c84f21fc64dd2820010810512f7b15561eaebbf80c87163
+PASS N-F-rebaseline-retry 源码/脚本哈希前后一致且各 38 行
+PASS N-G-rebaseline 六类证据文件齐全
+PASS N-G-rebaseline --test 完整输出且 TEST_EXIT=0
+N-G-rebaseline devices=5 name_lines=5 raw_lines=5 error_lines=5
+PASS N-G-rebaseline 每台设备都有 name/raw/error 行
+PASS N-G-rebaseline 探针完整输出且 PROBE_EXIT=0
+PASS N-G-rebaseline 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-G-rebaseline 用户确认 + 退出码 + 可信性齐全
+PASS N-G-rebaseline 确认文件哈希与 context 一致
+N-G-rebaseline_CONFIRM_HASH_RECORDED=00ff877b0722b42af87dfb8d0aa17390168a33c7980fbd9b3acffe19d9b7993a CURRENT=00ff877b0722b42af87dfb8d0aa17390168a33c7980fbd9b3acffe19d9b7993a
+PASS N-G-rebaseline 源码/脚本哈希前后一致且各 38 行
+PASS N-G-rebaseline-full 六类证据文件齐全
+PASS N-G-rebaseline-full --test 完整输出且 TEST_EXIT=0
+N-G-rebaseline-full devices=5 name_lines=5 raw_lines=5 error_lines=5
+PASS N-G-rebaseline-full 每台设备都有 name/raw/error 行
+PASS N-G-rebaseline-full 探针完整输出且 PROBE_EXIT=0
+PASS N-G-rebaseline-full 探针输出无 PNP/HID/ASSEMBLY 错误标记
+PASS N-G-rebaseline-full 用户确认 + 退出码 + 可信性齐全
+PASS N-G-rebaseline-full 确认文件哈希与 context 一致
+N-G-rebaseline-full_CONFIRM_HASH_RECORDED=c81a51315a183759c94d014e3d31cab58f7ee6ebb399e4db05cc4c5b3d4f0fbb CURRENT=c81a51315a183759c94d014e3d31cab58f7ee6ebb399e4db05cc4c5b3d4f0fbb
+PASS N-G-rebaseline-full 源码/脚本哈希前后一致且各 38 行
+PASS N-D-rebaseline 使用基线 exe 9c1fe05e…
+PASS N-E-rebaseline 使用基线 exe 9c1fe05e…
+PASS N-F-rebaseline 使用基线 exe 9c1fe05e…
+PASS N-F-rebaseline-retry 使用基线 exe 9c1fe05e…
+PASS N-G-rebaseline 使用基线 exe 9c1fe05e…
+PASS N-G-rebaseline-full 使用基线 exe 9c1fe05e…
+PASS N-D-rebaseline 枚举 HID=6 / 候选=1 / PNP=12
+PASS N-E-rebaseline 枚举 HID=12 / 候选=2 / PNP=23
+PASS N-F-rebaseline 枚举 HID=12 / 候选=2 / PNP=23
+PASS N-F-rebaseline-retry 枚举 HID=6 / 候选=1 / PNP=12
+PASS N-G-rebaseline 枚举 HID=6 / 候选=1 / PNP=12
+PASS N-G-rebaseline-full 枚举 HID=0 / 候选=0 / PNP=1
+PASS N-F-rebaseline-retry 仅当前有线 HID 卡，2620 已消失
+PASS N-F 第一次尝试保留为拔错设备失败证据
+PASS N-G 部分尝试保留为整机休眠未成立证据
+PASS N-G-rebaseline-full HID 卡消失，BLE Sleeping 且缓存不展示
+PASS 当前 38 个源码/脚本与 exe 哈希仍等于 N-G-full 采集后
+CURRENT_EXE=9c1fe05eaf63c2171eea8b045c82208bdf60a176253151e82395943ca0519266 RECORDED_EXE=9c1fe05eaf63c2171eea8b045c82208bdf60a176253151e82395943ca0519266
+
+-- Phase 6: 报告一致性与静态安全 --
+PASS REPORT 含章节 ## 结论
+PASS REPORT 含章节 ## 状态表 N-A 至 N-G
+PASS REPORT 含章节 ## 门禁数字
+PASS REPORT 含章节 ## 未验证项
+PASS REPORT 含章节 ## 换货后可用证据清单
+PASS REPORT 含章节 ## 仍缺证据清单
+PASS REPORT 含章节 ## 验证记录
+PASS REPORT 含章节 ## 与 KI / 前序报告对照
+PASS REPORT 对照 KI-01
+PASS REPORT 对照 KI-02
+PASS REPORT 对照 KI-07
+PASS REPORT 对照 KI-08
+PASS REPORT 对照 KI-09
+PASS REPORT 写明本轮完成、未改源码/重编译、跨分段不逐帧差分
+PASS REPORT 不残留 N-F/N-G 未验证旧结论
+PASS REPORT 引用新分段成功证据
+PASS REPORT 写明 N-F 纯有线与 N-G 整机断开成立
+PASS 探针/采集脚本无密钥或凭据模式
+PASS 无官方 exe / 抓包 / 下载 / 注册表 / 提交 / 重编译调用
+PASS State 参数白名单校验存在
+PASS git status 退出 0 且分支仍为 fix/battery-accuracy
+PASS ROOT 等于 git 仓库根
+PASS 无 staged 改动（本会话未提交）
+PASS HEAD 仍为基线 9821967
+PASS 无进行中的 merge
+warning: in the working copy of 'src/Providers/DeluxProvider.cs', LF will be replaced by CRLF the next time Git touches it
+PASS 已跟踪 diff 仅 4 个多彩既有 src 文件，本会话未改源码
+TRACKED_DIFF=src/Providers/DeluxProvider.cs src/UI/CardRenderer.cs src/UI/MainForm.cs src/UI/TrayApp.cs 
+PASS Node/蓝牙/HID/入口/构建脚本/协议常量/正式文档均未被本会话改动
+INFO 采集脚本末尾固定 exit 0；调用方必须读 summary/context 的 TEST_EXIT/PROBE_EXIT/EVIDENCE_RELIABLE。
+INFO EVIDENCE_RELIABLE 仅表示源码/exe 哈希稳定，不表示 TEST_EXIT/PROBE_EXIT 成功；报告同时列退出码。
+INFO 0x04/0x05 通过 HID Write/SetOutputReport 发送；协议语义是查询但 Node 75 是否严格只读未验证。
+INFO 证据中的设备路径/MAC 是本轮 PROMPT 要求留存的硬件枚举，不是密钥。
+
+-- Phase 7: 证据完整性清单 --
+MANIFEST_LINES=78 MANIFEST_VERIFY_EXIT=0
+PASS 除核验输出外的会话文件 SHA-256 清单可完整校验
+PASS 清单含 docs/sessions/2026-11-05-node75-last-day/PROMPT.md
+PASS 清单含 docs/sessions/2026-11-05-node75-last-day/REPORT.md
+PASS 清单含 docs/sessions/2026-11-05-node75-last-day/evidence/N-A.test.txt
+PASS 清单含 docs/sessions/2026-11-05-node75-last-day/evidence/N-G-rebaseline-full.test.txt
+PASS 清单含 docs/sessions/2026-11-05-node75-last-day/evidence/N-F-rebaseline-retry.probe.txt
+PASS 清单含 docs/sessions/2026-11-05-node75-last-day/evidence/probes/verify-evidence.sh
+
+==================
+Build:     PASS（记录核验，未重跑）
+Types:     PASS（C#5 一次编译；PS/bash 语法 0）
+Lint:      PASS（默认 diff --check=2 / cr-at-eol=0，如实记录）
+Tests:     PASS（旧分段 5 份 + 新分段/失败尝试 6 份，共 11 份采集证据均逐项核验）
+Security:  PASS（无密钥/下载/官方 exe/抓包/注册表/提交；HID 查询路径风险已标注）
+Diff:      PASS（本会话仅 docs/sessions 未跟踪文件；4 个 src 修改为多彩既有）
+CHECKS_PASS=152
+CHECKS_FAIL=0
+FINISHED_UTC=2026-11-06T03:31:14Z
+Overall:   READY（本轮范围内完成）
+VERIFICATION_EXIT=0

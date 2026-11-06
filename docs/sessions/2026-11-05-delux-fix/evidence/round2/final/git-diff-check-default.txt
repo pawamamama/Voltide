@@ -1,0 +1,120 @@
+warning: in the working copy of 'src/Providers/DeluxProvider.cs', LF will be replaced by CRLF the next time Git touches it
+src/UI/CardRenderer.cs:533: trailing whitespace.
++        /// <summary>
+src/UI/CardRenderer.cs:534: trailing whitespace.
++        /// The evidence-based Delux rule applies only to this model. Other
+src/UI/CardRenderer.cs:535: trailing whitespace.
++        /// devices keep their existing grey-last-value semantics.
+src/UI/CardRenderer.cs:536: trailing whitespace.
++        /// </summary>
+src/UI/CardRenderer.cs:537: trailing whitespace.
++        private static bool IsDeluxM700(DeviceSnapshot snap)
+src/UI/CardRenderer.cs:538: trailing whitespace.
++        {
+src/UI/CardRenderer.cs:539: trailing whitespace.
++            return snap != null && snap.Info != null &&
+src/UI/CardRenderer.cs:540: trailing whitespace.
++                   snap.Info.Brand == "Delux" &&
+src/UI/CardRenderer.cs:541: trailing whitespace.
++                   snap.Info.Model == "M700 Pro+";
+src/UI/CardRenderer.cs:542: trailing whitespace.
++        }
+src/UI/CardRenderer.cs:543: trailing whitespace.
++
+src/UI/CardRenderer.cs:586: trailing whitespace.
++                bool deluxUnreadable = IsDeluxM700(snap) && r.Online &&
+src/UI/CardRenderer.cs:587: trailing whitespace.
++                                       !r.Sleeping && !live;
+src/UI/CardRenderer.cs:590: trailing whitespace.
++                    : (lastPct > 0.5f && !deluxUnreadable
+src/UI/CardRenderer.cs:591: trailing whitespace.
++                        ? (int?)Math.Round(lastPct) : null);
+src/UI/MainForm.cs:369: trailing whitespace.
++        /// <summary>
+src/UI/MainForm.cs:370: trailing whitespace.
++        /// Delux M700 uses direct evidence: a real disconnect is a HID channel
+src/UI/MainForm.cs:371: trailing whitespace.
++        /// that is absent from this refresh. Undecided readings stay asleep
+src/UI/MainForm.cs:372: trailing whitespace.
++        /// cards; Online readings without a level keep their transport.
+src/UI/MainForm.cs:373: trailing whitespace.
++        /// Other devices keep their existing card lifecycle.
+src/UI/MainForm.cs:374: trailing whitespace.
++        /// </summary>
+src/UI/MainForm.cs:375: trailing whitespace.
++        private static bool IsDeluxDisconnected(DeviceSnapshot s)
+src/UI/MainForm.cs:376: trailing whitespace.
++        {
+src/UI/MainForm.cs:377: trailing whitespace.
++            return s != null && s.Info != null && s.Reading != null &&
+src/UI/MainForm.cs:378: trailing whitespace.
++                   s.Info.Brand == "Delux" &&
+src/UI/MainForm.cs:379: trailing whitespace.
++                   s.Info.Model == "M700 Pro+" &&
+src/UI/MainForm.cs:380: trailing whitespace.
++                   !s.Reading.Online && !s.Reading.Sleeping &&
+src/UI/MainForm.cs:381: trailing whitespace.
++                   s.Reading.Error != null &&
+src/UI/MainForm.cs:382: trailing whitespace.
++                   s.Reading.Error.IndexOf("证据不足", StringComparison.Ordinal) < 0;
+src/UI/MainForm.cs:383: trailing whitespace.
++        }
+src/UI/MainForm.cs:384: trailing whitespace.
++
+src/UI/MainForm.cs:405: trailing whitespace.
++            // A Delux real disconnect is an absent HID channel: drop the card
+src/UI/MainForm.cs:406: trailing whitespace.
++            // immediately. All other devices keep their fade-out animation.
+src/UI/MainForm.cs:407: trailing whitespace.
++            List<string> immediate = new List<string>();
+src/UI/MainForm.cs:408: trailing whitespace.
++            foreach (KeyValuePair<string, CardAnim> kv in new List<KeyValuePair<string, CardAnim>>(_anim))
+src/UI/MainForm.cs:409: trailing whitespace.
++            {
+src/UI/MainForm.cs:410: trailing whitespace.
++                CardAnim a = kv.Value;
+src/UI/MainForm.cs:411: trailing whitespace.
++                if (!a.Leaving && a.Snap != null && IsDeluxDisconnected(a.Snap))
+src/UI/MainForm.cs:412: trailing whitespace.
++                {
+src/UI/MainForm.cs:413: trailing whitespace.
++                    immediate.Add(kv.Key);
+src/UI/MainForm.cs:414: trailing whitespace.
++                }
+src/UI/MainForm.cs:415: trailing whitespace.
++            }
+src/UI/MainForm.cs:416: trailing whitespace.
++            foreach (string id in immediate)
+src/UI/MainForm.cs:417: trailing whitespace.
++            {
+src/UI/MainForm.cs:418: trailing whitespace.
++                _anim.Remove(id);
+src/UI/MainForm.cs:419: trailing whitespace.
++                _order.Remove(id);
+src/UI/MainForm.cs:420: trailing whitespace.
++            }
+src/UI/MainForm.cs:421: trailing whitespace.
++
+src/UI/TrayApp.cs:266: trailing whitespace.
++        private static bool IsDeluxDisconnected(DeviceSnapshot s)
+src/UI/TrayApp.cs:267: trailing whitespace.
++        {
+src/UI/TrayApp.cs:268: trailing whitespace.
++            return s != null && s.Info != null && s.Reading != null &&
+src/UI/TrayApp.cs:269: trailing whitespace.
++                   s.Info.Brand == "Delux" &&
+src/UI/TrayApp.cs:270: trailing whitespace.
++                   s.Info.Model == "M700 Pro+" &&
+src/UI/TrayApp.cs:271: trailing whitespace.
++                   !s.Reading.Online && !s.Reading.Sleeping &&
+src/UI/TrayApp.cs:272: trailing whitespace.
++                   s.Reading.Error != null &&
+src/UI/TrayApp.cs:273: trailing whitespace.
++                   s.Reading.Error.IndexOf("证据不足", StringComparison.Ordinal) < 0;
+src/UI/TrayApp.cs:274: trailing whitespace.
++        }
+src/UI/TrayApp.cs:275: trailing whitespace.
++
+src/UI/TrayApp.cs:287: trailing whitespace.
++                if (IsDeluxDisconnected(s)) continue;
+EXIT=2

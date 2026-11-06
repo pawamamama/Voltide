@@ -1,0 +1,8 @@
+STATE=N-A
+REQUESTED_HARDWARE_STATE=Node 75 蓝牙模式在线、未插线
+CONFIRMATION_QUESTION=是否确认 Node 75 已切到 N-A？
+USER_ANSWER=是的
+USER_CONFIRMED=YES
+CONFIRMED_AT_UTC=2026-11-05T13:16:57Z
+EVIDENCE_SOURCE=本轮用户消息，不是历史日志
+NOTE=用户用「是的」确认上一轮明确提出的 N-A 硬件状态问题；未据此自行判断是否插线或已切蓝牙模式。

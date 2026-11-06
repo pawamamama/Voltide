@@ -1,0 +1,16 @@
+pre-R1 exposes cached online reading: PASS
+pre-R2 exposes stale wireless over wired: PASS
+pre-R3 has only wired reading: PASS
+pre-R4 exposes cached online reading: PASS
+provider requires link evidence for wireless percent: FAIL
+merge prefers wired charging for Delux: FAIL
+final-R1 exists: FAIL
+final-R2 exists: FAIL
+final-R3 exists: FAIL
+final-R4 exists: FAIL
+final-A exists: FAIL
+final-B exists: FAIL
+final-C exists: FAIL
+TOTAL=13 PASS=4 FAIL=9
+ASSERT=FAIL
+EXIT=1

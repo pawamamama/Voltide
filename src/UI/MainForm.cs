@@ -366,6 +366,22 @@ namespace Voltide.UI
             }
         }
 
+        /// <summary>
+        /// Delux M700 uses direct evidence: a real disconnect is a HID channel
+        /// that is absent from this refresh. Undecided readings stay asleep
+        /// cards; Online readings without a level keep their transport.
+        /// Other devices keep their existing card lifecycle.
+        /// </summary>
+        private static bool IsDeluxDisconnected(DeviceSnapshot s)
+        {
+            return s != null && s.Info != null && s.Reading != null &&
+                   s.Info.Brand == "Delux" &&
+                   s.Info.Model == "M700 Pro+" &&
+                   !s.Reading.Online && !s.Reading.Sleeping &&
+                   s.Reading.Error != null &&
+                   s.Reading.Error.IndexOf("证据不足", StringComparison.Ordinal) < 0;
+        }
+
         public void UpdateSnapshot(List<DeviceSnapshot> snaps)
         {
             List<DeviceSnapshot> visible = new List<DeviceSnapshot>();
@@ -385,6 +401,23 @@ namespace Voltide.UI
             // wired collection next to the receiver), so the same mouse would get two
             // cards. Collapse pairs whose brand+model match when only one is live.
             List<DeviceSnapshot> merged = CollapseTransports(visible);
+
+            // A Delux real disconnect is an absent HID channel: drop the card
+            // immediately. All other devices keep their fade-out animation.
+            List<string> immediate = new List<string>();
+            foreach (KeyValuePair<string, CardAnim> kv in new List<KeyValuePair<string, CardAnim>>(_anim))
+            {
+                CardAnim a = kv.Value;
+                if (!a.Leaving && a.Snap != null && IsDeluxDisconnected(a.Snap))
+                {
+                    immediate.Add(kv.Key);
+                }
+            }
+            foreach (string id in immediate)
+            {
+                _anim.Remove(id);
+                _order.Remove(id);
+            }
 
             HashSet<string> seen = new HashSet<string>();
             foreach (DeviceSnapshot s in merged)
@@ -487,6 +520,22 @@ namespace Voltide.UI
         }
 
         /// <summary>
+        /// Delux M700: the wired channel reports charging from this refresh's
+        /// cable, while the 2.4G receiver can still replay a cached level.
+        /// Prefer the wired charging snapshot when both transports are online.
+        /// Other devices keep the generic collapse rules below.
+        /// </summary>
+        private static bool IsDeluxWiredCharging(DeviceSnapshot s)
+        {
+            return s != null && s.Info != null && s.Reading != null &&
+                   s.Info.Brand == "Delux" &&
+                   s.Info.Model == "M700 Pro+" &&
+                   s.Info.ProductId == 0x2289 &&
+                   s.Reading.Online && s.Reading.Charging &&
+                   !s.Reading.Percent.HasValue;
+        }
+
+        /// <summary>
         /// Wired and wireless transports of the same device collapse into one
         /// card (and one tray row: TrayApp reuses this).
         /// Two genuinely identical mice stay as two cards because both are live.
@@ -531,7 +580,18 @@ namespace Voltide.UI
 
                 DeviceSnapshot kept = result[index];
 
-                if (s.Reading.Online && !kept.Reading.Online)
+                if (IsDeluxWiredCharging(s) && !IsDeluxWiredCharging(kept))
+                {
+                    // R2: the wired charging refresh is newer and must not be
+                    // hidden behind the receiver's cached wireless percent.
+                    result[index] = s;
+                    slot[key] = index;
+                }
+                else if (!IsDeluxWiredCharging(s) && IsDeluxWiredCharging(kept))
+                {
+                    // keep the wired charging snapshot
+                }
+                else if (s.Reading.Online && !kept.Reading.Online)
                 {
                     result[index] = s;          // the live transport wins
                     slot[key] = index;

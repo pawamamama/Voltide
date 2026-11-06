@@ -1,0 +1,8 @@
+warning: in the working copy of 'src/Providers/DeluxProvider.cs', LF will be replaced by CRLF the next time Git touches it
+ src/Providers/DeluxProvider.cs | 170 ++++++++++++++++-------------------------
+ src/UI/CardRenderer.cs         |  16 +++-
+ src/UI/MainForm.cs             |  30 ++++++++
+ src/UI/TrayApp.cs              |   9 +++
+ 4 files changed, 119 insertions(+), 106 deletions(-)
+
+EXIT=0

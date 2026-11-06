@@ -1,0 +1,18 @@
+VERIFICATION REPORT (round4 final binary, partial)
+===================================================
+Build:     PASS (48ac7da7…; 160,768 bytes; EXIT=0)
+Types:     PASS (C# 5 compiler; C# 6+ grep empty)
+Lint:      N/A (no project linter)
+Tests:     PARTIAL (5/5 effective A/R1–R4 --test from prior binary 98c6f27a…; final binary 48ac7da7… not hardware-retested)
+Security:  PASS (hardcoded-secret grep empty; bounded reread/frame-order fixes applied)
+Diff:      4 source files; CRLF default diff-check EXIT=2; cr-at-eol EXIT=0
+
+Overall:   NOT READY for full acceptance (partial completion by user decision)
+
+Reason:
+1. security-reviewer MEDIUM: reread could reuse first cached 0x1A after a later FF.
+2. code-reviewer HIGH: batteryAfterLink did not enforce 0x1A arrived AFTER FF.
+3. Fixed by lastAfterLink/freshBattery; rebuilt as 48ac7da7…; user decided not to repeat physical A/R1–R4.
+4. Effective hardware evidence is from 98c6f27a… and is clearly separated in REPORT.
+5. No GUI screenshot by user decision; backend fields/raw frames are the only acceptance evidence.
+EXIT=0

@@ -1,0 +1,16 @@
+provider removes StaleAfterMs: FAIL
+provider removes SystemIdleLimitMs: FAIL
+provider removes GetLastInputInfo: FAIL
+provider uses linkDown evidence: PASS
+UI isolates Delux unreadable cards: FAIL
+panel removes disconnected Delux card: FAIL
+tray removes disconnected Delux card: FAIL
+A fixed output exists: FAIL
+B fixed output exists: FAIL
+C fixed output exists: FAIL
+D fixed output exists: FAIL
+E-sleep fixed output exists: FAIL
+E-disconnect fixed output exists: FAIL
+TOTAL=13 PASS=1 FAIL=12
+ASSERT=FAIL
+EXIT=1

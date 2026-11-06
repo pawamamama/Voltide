@@ -1,0 +1,5 @@
+normalized=src\Providers\DeluxProvider.cs
+normalized=src\UI\CardRenderer.cs
+normalized=src\UI\MainForm.cs
+normalized=src\UI\TrayApp.cs
+EXIT=0

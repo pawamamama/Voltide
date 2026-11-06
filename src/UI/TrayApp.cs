@@ -263,6 +263,16 @@ namespace Voltide.UI
                 return new MenuPanel(rows, scale, nameFont, valueFont, cnFont, markFont);
             }
         }
+        private static bool IsDeluxDisconnected(DeviceSnapshot s)
+        {
+            return s != null && s.Info != null && s.Reading != null &&
+                   s.Info.Brand == "Delux" &&
+                   s.Info.Model == "M700 Pro+" &&
+                   !s.Reading.Online && !s.Reading.Sleeping &&
+                   s.Reading.Error != null &&
+                   s.Reading.Error.IndexOf("证据不足", StringComparison.Ordinal) < 0;
+        }
+
         private List<DeviceSnapshot> OrderedForMenu()
         {
             List<DeviceSnapshot> live = new List<DeviceSnapshot>();
@@ -274,6 +284,7 @@ namespace Voltide.UI
             foreach (DeviceSnapshot s in MainForm.CollapseTransports(_manager.Snapshot()))
             {
                 if (s.Reading == null) { asleep.Add(s); continue; }
+                if (IsDeluxDisconnected(s)) continue;
 
                 if (s.Reading.Online && s.Reading.Percent.HasValue) live.Add(s);
                 else asleep.Add(s);

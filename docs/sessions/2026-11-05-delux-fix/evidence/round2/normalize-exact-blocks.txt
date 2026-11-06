@@ -1,0 +1,2 @@
+normalized=only-exact-added-blocks
+EXIT=0

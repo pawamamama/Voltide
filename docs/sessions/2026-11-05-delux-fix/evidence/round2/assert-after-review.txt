@@ -1,0 +1,19 @@
+provider removes StaleAfterMs: PASS
+provider removes SystemIdleLimitMs: PASS
+provider removes GetLastInputInfo: PASS
+provider uses linkDown evidence: PASS
+UI isolates Delux unreadable cards: PASS
+panel removes disconnected Delux card: PASS
+tray removes disconnected Delux card: PASS
+A online / not charging / 2.4G: PASS
+A percent equals raw byte 8: PASS
+B online / charging / 2.4G: PASS
+B percent equals raw byte 8: PASS
+C online / not charging / 2.4G: PASS
+C percent equals raw byte 8: PASS
+D wired / null percent / charging / no old value: PASS
+E-sleep grey / null percent / sleeping: PASS
+E-disconnect has no Delux card: PASS
+TOTAL=16 PASS=16 FAIL=0
+ASSERT=PASS
+EXIT=0

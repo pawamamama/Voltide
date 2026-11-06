@@ -1,0 +1,13 @@
+final build EXIT=0 both outputs: PASS
+bounded reread exists: PASS
+no stale heuristic restored: PASS
+wired merge still Delux-only: PASS
+A no-FF evidence insufficient: PASS
+R1 no cached percent: PASS
+R2 wired charging present: PASS
+R2 wireless no cached percent: PASS
+R3 only wired: PASS
+R4 no cached percent: PASS
+TOTAL=10 PASS=10 FAIL=0
+ASSERT=PASS
+EXIT=0

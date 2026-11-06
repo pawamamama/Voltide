@@ -1,0 +1,61 @@
+STATE=N-G
+REQUESTED_HARDWARE_STATE=灰色 / 休眠 / 断开：至少做「设备休眠或断开」一个可稳定构造的状态
+CAPTURE_START_UTC=2026-11-05T16:33:45Z
+PWD=/d/claudework/Voltide
+USER_CONFIRMATION_FILE=/d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-G-rebaseline-full.confirmation.txt
+USER_CONFIRMATION_SHA256=c81a51315a183759c94d014e3d31cab58f7ee6ebb399e4db05cc4c5b3d4f0fbb */d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-G-rebaseline-full.confirmation.txt
+TEST_EXE=/d/claudework/Voltide/Voltide-Test.exe
+TEST_EXE_SHA256_BEFORE=9c1fe05eaf63c2171eea8b045c82208bdf60a176253151e82395943ca0519266 */d/claudework/Voltide/Voltide-Test.exe
+TEST_EXE_MTIME_BEFORE=2026-11-05 15:27:07.710428300 +0000
+SOURCE_HASHES_BEFORE_FILE=/d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-G-rebaseline-full.sources-before.sha256
+COMMANDS=./Voltide-Test.exe --test ; probe-node75.ps1
+
+GIT_STATUS_BEFORE
+## fix/battery-accuracy
+ M src/Providers/DeluxProvider.cs
+ M src/UI/CardRenderer.cs
+ M src/UI/MainForm.cs
+ M src/UI/TrayApp.cs
+?? docs/sessions/2026-11-05-delux-driver-reverse/
+?? docs/sessions/2026-11-05-delux-fix/
+?? docs/sessions/2026-11-05-node75-last-day/
+?? docs/sessions/2026-11-05-node75-reverse/
+?? docs/sessions/2026-11-05-transport-charging-semantics/
+?? run-error.txt
+
+GIT_DIFF_STAT_BEFORE
+ src/Providers/DeluxProvider.cs | 192 ++++++++++++++++++++---------------------
+ src/UI/CardRenderer.cs         |  16 +++-
+ src/UI/MainForm.cs             |  62 ++++++++++++-
+ src/UI/TrayApp.cs              |  11 +++
+ 4 files changed, 181 insertions(+), 100 deletions(-)
+
+CAPTURE_END_UTC=2026-11-05T16:34:12Z
+TEST_EXIT=0
+PROBE_EXIT=0
+TEST_EXE_SHA256_AFTER=9c1fe05eaf63c2171eea8b045c82208bdf60a176253151e82395943ca0519266 */d/claudework/Voltide/Voltide-Test.exe
+TEST_EXE_MTIME_AFTER=2026-11-05 15:27:07.710428300 +0000
+TEST_EXE_UNCHANGED=YES
+SOURCE_HASHES_AFTER_FILE=/d/claudework/Voltide/docs/sessions/2026-11-05-node75-last-day/evidence/N-G-rebaseline-full.sources-after.sha256
+SOURCE_HASHES_UNCHANGED=YES
+EVIDENCE_RELIABLE=YES
+
+GIT_STATUS_AFTER
+## fix/battery-accuracy
+ M src/Providers/DeluxProvider.cs
+ M src/UI/CardRenderer.cs
+ M src/UI/MainForm.cs
+ M src/UI/TrayApp.cs
+?? docs/sessions/2026-11-05-delux-driver-reverse/
+?? docs/sessions/2026-11-05-delux-fix/
+?? docs/sessions/2026-11-05-node75-last-day/
+?? docs/sessions/2026-11-05-node75-reverse/
+?? docs/sessions/2026-11-05-transport-charging-semantics/
+?? run-error.txt
+
+GIT_DIFF_STAT_AFTER
+ src/Providers/DeluxProvider.cs | 192 ++++++++++++++++++++---------------------
+ src/UI/CardRenderer.cs         |  16 +++-
+ src/UI/MainForm.cs             |  62 ++++++++++++-
+ src/UI/TrayApp.cs              |  11 +++
+ 4 files changed, 181 insertions(+), 100 deletions(-)

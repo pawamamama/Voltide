@@ -1,0 +1,8 @@
+warning: in the working copy of 'src/Providers/DeluxProvider.cs', LF will be replaced by CRLF the next time Git touches it
+normalized_added_lines=src\Providers\DeluxProvider.cs
+normalized_added_lines=src\UI\CardRenderer.cs
+warning: in the working copy of 'src/UI/MainForm.cs', LF will be replaced by CRLF the next time Git touches it
+normalized_added_lines=src\UI\MainForm.cs
+warning: in the working copy of 'src/UI/TrayApp.cs', LF will be replaced by CRLF the next time Git touches it
+normalized_added_lines=src\UI\TrayApp.cs
+EXIT=0

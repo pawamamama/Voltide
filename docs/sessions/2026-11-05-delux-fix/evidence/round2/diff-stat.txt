@@ -1,0 +1,7 @@
+ src/Providers/DeluxProvider.cs | 171 ++++++++++---------------
+ src/UI/CardRenderer.cs         | 280 +++++++++++++++++++++--------------------
+ src/UI/MainForm.cs             |  30 +++++
+ src/UI/TrayApp.cs              |   9 ++
+ 4 files changed, 250 insertions(+), 240 deletions(-)
+
+EXIT=0

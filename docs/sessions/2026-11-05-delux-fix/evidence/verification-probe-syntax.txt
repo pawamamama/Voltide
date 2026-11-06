@@ -1,0 +1,5 @@
+probe-delux-liveness.ps1: PASS
+probe-delux-channels.ps1: PASS
+probe-delux-sleep-transition.ps1: PASS
+PARSE=PASS
+EXIT=0

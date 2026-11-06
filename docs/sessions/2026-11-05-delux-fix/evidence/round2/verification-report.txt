@@ -1,0 +1,17 @@
+VERIFICATION REPORT (round2)
+============================
+Build:     PASS (1 GUI + 1 Test; EXIT=0)
+Types:     PASS (C# 5 compiler; no C# 6+ grep matches)
+Lint:      N/A (no project linter)
+Tests:     PASS (6/6 --test EXIT=0; 16/16 assertions)
+Security:  PASS (hardcoded-secret grep empty)
+Diff:      4 source files;  4 files changed, 119 insertions(+), 106 deletions(-)
+DiffCheck: PASS (git -c core.whitespace=cr-at-eol diff --check EXIT=0)
+
+Overall:   READY with unverified items
+
+Unverified:
+1. E-unreadable: real hardware state was not constructed; no output fabricated.
+2. Panel/tray GUI screenshot was not captured; --test plus source-condition assertions only.
+3. D kept 2.4G receiver attached, so --test lists both 2289 and sleeping 228A; UI collapse behaviour not screenshot-verified.
+EXIT=0

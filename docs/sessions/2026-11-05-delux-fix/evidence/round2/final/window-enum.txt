@@ -1,0 +1,8 @@
+Exception calling "EnumWindows" with "2" argument(s): "Cannot overwrite variable PID because it is read-only or constant."
+At C:\Users\wangw\AppData\Local\Temp\list-vol-windows.ps1:36 char:1
++ [void][WinEnum]::EnumWindows($cb, [IntPtr]::Zero)
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : SessionStateUnauthorizedAccessException
+ 
+EXIT=1

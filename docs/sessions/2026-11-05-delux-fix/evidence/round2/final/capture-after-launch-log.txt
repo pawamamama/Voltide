@@ -1,0 +1,3 @@
+saved=D:\claudework\Voltide\docs\sessions\2026-11-05-delux-fix\evidence\round2\final\panel.png
+size=1707x1067
+EXIT=0

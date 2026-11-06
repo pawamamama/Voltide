@@ -1,0 +1,4 @@
+65	105	src/Providers/DeluxProvider.cs
+15	1	src/UI/CardRenderer.cs
+30	0	src/UI/MainForm.cs
+9	0	src/UI/TrayApp.cs

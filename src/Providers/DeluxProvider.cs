@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using Voltide.Core;
 using Voltide.Interop;
 
@@ -55,23 +54,12 @@ namespace Voltide.Providers
     ///     RX 04 01 00 1A 00 00 00 00 57 01 ...   (0x57 = 87%, charging)
     ///
     /// Liveness, verified 2026-11-05 on the 2.4G receiver:
-    ///   this firmware does NOT push the ~340 ms heartbeat reliably; a
-    ///   long-idle dongle sends none (probe: 0 in 8 s, mouse connected). What
-    ///   it does do is repeat the 0x1A frame every ~2.4 s after a query, but
-    ///   ONLY while the mouse's RF link is up:
-    ///
-    ///     mouse on:  reply at ~1 ms, then another at ~2.4 s, ~4.8 s, ...
-    ///     mouse off: a single cached reply at ~1 ms, nothing after it
-    ///
-    ///   The provider waits ~0.9 s for a 00 heartbeat and otherwise trusts the
-    ///   0x1A reply: rejecting it would mark a connected mouse as 设备休眠中,
-    ///   which is worse. There is no reliable off signal on this firmware
-    ///   (probe: no heartbeat in 8 s, feature reports err 87), so a powered-off
-    ///   mouse can replay its last value. As a best effort the provider also
-    ///   marks the card asleep after 3 minutes with an unchanged frame AND no
-    ///   system input; actively using the PC keeps it online.
-    ///   Right after the link comes up the first 0x1A reply can be all zero
-    ///   (04 00 00 1A 00 ...); that is "not ready yet", not 0%.
+    ///   the receiver can replay a cached 0x1A reply after the mouse sleeps.
+    ///   A 04 AA 00 AA ... 00 link frame is direct sleep evidence. For normal
+    ///   daily use, a 0x1A reply without a 00 link frame is treated as online;
+    ///   if the mouse is off and no 00 frame arrives, the known cost is that a
+    ///   cached value may be shown. Right after the link comes up the first
+    ///   0x1A reply can be all zero; that is "not ready yet", not 0%.
     /// </summary>
     public class DeluxProvider : IDeviceProvider
     {
@@ -88,32 +76,8 @@ namespace Voltide.Providers
         private const int PercentIndex = 8;
         private const int ChargingIndex = 9;
 
-        // A heartbeat, when this firmware sends one at all, arrives every
-        // ~340 ms. One short window is enough to catch a 00 link-down frame;
-        // the immediate 0x1A reply is used regardless.
+        // One bounded HID read window. It is not an online/sleep threshold.
         private const int BatteryWindowMs = 900;
-
-        // This firmware has no reliable on/off signal: a powered-off mouse
-        // replays its last 0x1A frame and sends no heartbeat. After this long
-        // with an unchanged frame AND no user input, treat it as asleep.
-        private const int StaleAfterMs = 180000;
-        private const int SystemIdleLimitMs = 180000;
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct LASTINPUTINFO
-        {
-            public uint cbSize;
-            public uint dwTime;
-        }
-
-        [DllImport("user32.dll")]
-        private static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
-
-        private static readonly object _stateLock = new object();
-        private static readonly Dictionary<string, string> _lastRaw =
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        private static readonly Dictionary<string, DateTime> _lastChange =
-            new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
         public string Name { get { return "Delux HID"; } }
 
@@ -175,31 +139,40 @@ namespace Voltide.Providers
 
                     byte[] resp;
                     int replies;
+                    bool linkDown;
+                    byte[] linkFrame;
 
                     // WriteFile is the path the vendor software uses; keep
                     // SET_REPORT as a fallback for firmware that only takes it.
                     if (!s.Write(cmd, 400) && !s.SetOutputReport(cmd))
                     {
-                        r.Error = "发送失败（设备被占用？）";
+                        r.Online = true;
+                        r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
+                        r.Error = "本轮不可读：发送失败（设备被占用？）";
                         return r;
                     }
 
                     if (device.ProductId == WirelessPid)
                     {
-                        // A 00 heartbeat is a definitive "link down". When the
-                        // dongle sends no heartbeat at all (this firmware stops
-                        // the cadence after a long idle), trust the battery
-                        // reply: a powered-off mouse replays the cached value,
-                        // but refusing the reading turns a connected mouse into
-                        // 设备休眠中, which is worse.
-                        bool linkDown;
-                        resp = CollectBattery(s, BatteryWindowMs, out replies, out linkDown);
-                        if (resp == null || linkDown)
+                        // A 00 link frame is the only direct sleep signal used
+                        // here. A 0x1A reply without 00 is treated as online so
+                        // normal active use keeps showing the battery level.
+                        resp = CollectBattery(s, BatteryWindowMs, out replies,
+                                              out linkDown, out linkFrame);
+                        if (linkDown)
                         {
                             r.Sleeping = true;
                             r.Detail = "2.4G";
-                            r.Raw = resp == null ? "" : Hex(resp);
+                            r.Raw = Hex(linkFrame);
                             r.Error = "设备休眠";
+                            return r;
+                        }
+                        if (resp == null)
+                        {
+                            r.Online = true;
+                            r.Detail = "2.4G";
+                            r.Raw = linkFrame == null ? "" : Hex(linkFrame);
+                            r.Error = "本轮不可读：没有电量回复";
                             return r;
                         }
                     }
@@ -209,8 +182,11 @@ namespace Voltide.Providers
                         resp = WaitFor(s, 700);
                         if (resp == null)
                         {
-                            r.Sleeping = true;
-                            r.Error = "设备休眠";
+                            r.Online = true;
+                            r.Detail = "USB 有线";
+                            r.Charging = true;
+                            r.ChargingKnown = false;
+                            r.Error = "本轮不可读：有线没有电量回复";
                             return r;
                         }
                     }
@@ -220,20 +196,17 @@ namespace Voltide.Providers
                     // First reply after the link comes up is all zeroes.
                     if (IsEmptyPayload(resp))
                     {
-                        r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
+                        r.Online = true;
                         r.Error = "设备未就绪";
                         if (device.ProductId == WiredPid)
                         {
-                            // A cabled mouse is powered and connected; an
-                            // all-zero answer means "not ready yet", not asleep.
-                            r.Online = true;
                             r.Charging = true;
                             r.ChargingKnown = false;
                             r.Detail = "USB 有线 · 充电中";
                         }
                         else
                         {
-                            r.Sleeping = true;
+                            r.Detail = "2.4G";
                         }
                         return r;
                     }
@@ -244,6 +217,7 @@ namespace Voltide.Providers
                     {
                         r.Online = true;
                         r.Percent = null;
+                        r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
                         r.Error = "读数异常";
                         return r;
                     }
@@ -269,18 +243,9 @@ namespace Voltide.Providers
                     }
                     else
                     {
-                        if (IsStale(device.Id, level, chargeByte))
-                        {
-                            r.Online = false;
-                            r.Sleeping = true;
-                            r.Detail = "2.4G";
-                            r.Error = "无新数据（可能已关闭）";
-                            return r;
-                        }
-
-                        // 2.4G reports the real cell level, charging or not.
-                        // The charge byte is a valid reading; the stale check
-                        // above only covers the "no on/off signal" case.
+                        // A 0x1A reply without a 00 link frame is the daily-use
+                        // online reading. Cached values while OFF and no 00 are
+                        // the accepted known cost of this product decision.
                         r.Percent = level;
                         r.Level = BatteryMath.FromPercent(level);
                         r.Detail = "2.4G";
@@ -289,7 +254,9 @@ namespace Voltide.Providers
             }
             catch (Exception ex)
             {
-                r.Error = ex.Message;
+                r.Online = true;
+                r.Detail = device.ProductId == WiredPid ? "USB 有线" : "2.4G";
+                r.Error = "本轮不可读：" + ex.Message;
             }
 
             return r;
@@ -303,37 +270,6 @@ namespace Voltide.Providers
             return cmd;
         }
 
-        private static bool IsStale(string id, int level, int chargeByte)
-        {
-            string raw = level + ":" + chargeByte;
-            DateTime now = DateTime.Now;
-            DateTime changed;
-
-            lock (_stateLock)
-            {
-                string previous;
-                if (!_lastRaw.TryGetValue(id, out previous) || previous != raw)
-                {
-                    _lastRaw[id] = raw;
-                    _lastChange[id] = now;
-                    return false;
-                }
-
-                if (!_lastChange.TryGetValue(id, out changed)) changed = now;
-            }
-
-            if ((now - changed).TotalMilliseconds < StaleAfterMs) return false;
-            return SystemIdleMs() >= SystemIdleLimitMs;
-        }
-
-        private static int SystemIdleMs()
-        {
-            LASTINPUTINFO info = new LASTINPUTINFO();
-            info.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO));
-            if (!GetLastInputInfo(ref info)) return 0;
-            return unchecked(Environment.TickCount - (int)info.dwTime);
-        }
-
         /// <summary>All payload bytes zero: the receiver has no reading yet.</summary>
         private static bool IsEmptyPayload(byte[] frame)
         {
@@ -345,15 +281,17 @@ namespace Voltide.Providers
         }
 
         /// <summary>
-        /// Reads 0x1A replies for the window and returns the last one. count is
-        /// how many arrived. linkDown is set when a 04 AA ... 00 heartbeat is
-        /// seen; that remains the only definitive "mouse is off" signal.
+        /// Reads frames for one bounded HID window. A 04 AA 00 AA frame with
+        /// byte 8 = 00 is direct link-down evidence. The last 0x1A frame is
+        /// this refresh's battery reply.
         /// </summary>
         private static byte[] CollectBattery(
-            HidSession s, int windowMs, out int count, out bool linkDown)
+            HidSession s, int windowMs, out int count, out bool linkDown,
+            out byte[] linkFrame)
         {
             count = 0;
             linkDown = false;
+            linkFrame = null;
             byte[] last = null;
 
             System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
@@ -366,9 +304,11 @@ namespace Voltide.Providers
                 if (p.Length > 8 &&
                     p[0] == ReportId &&
                     p[1] == 0xAA &&
-                    p[3] == 0xAA)
+                    p[3] == 0xAA &&
+                    p[8] == 0x00)
                 {
-                    if (p[8] == 0) linkDown = true;
+                    linkDown = true;
+                    linkFrame = p;
                     continue;
                 }
 

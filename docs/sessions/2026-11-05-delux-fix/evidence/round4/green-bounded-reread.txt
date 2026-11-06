@@ -1,0 +1,2 @@
+reread_symbols=2
+ASSERT=PASS

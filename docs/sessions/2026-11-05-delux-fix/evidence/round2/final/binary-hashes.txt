@@ -1,0 +1,4 @@
+Final binary hashes (after final/build-final.txt)
+33a6f950ba79eb5b66ea6b3b35ba68cb29654731abf61f5f1431c16ec2d988e0 *Voltide.exe
+975230ce83d10b9876bfae0c8c62f04bb0131166f3a2d13382aaa6e641444e45 *Voltide-Test.exe
+EXIT=0

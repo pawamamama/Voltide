@@ -1,0 +1,10 @@
+online True: PASS
+sleeping False: PASS
+percent matches raw byte 8: PASS
+charging False: PASS
+chgKnown True: PASS
+detail 2.4G: PASS
+error empty: PASS
+test EXIT=0: PASS
+ASSERT=PASS
+EXIT=0

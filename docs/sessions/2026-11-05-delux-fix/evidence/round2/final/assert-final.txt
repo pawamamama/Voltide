@@ -1,0 +1,23 @@
+final build EXIT=0 and both outputs: PASS
+provider removes StaleAfterMs: PASS
+provider removes SystemIdleLimitMs: PASS
+provider removes GetLastInputInfo: PASS
+provider uses linkDown evidence: PASS
+provider keeps linkUp unreadable online: PASS
+UI isolates Delux unreadable cards: PASS
+panel and tray exclude undecided deletes: PASS
+panel removes disconnected Delux card: PASS
+tray removes disconnected Delux card: PASS
+final A online / not charging / 2.4G: PASS
+final A percent equals raw byte 8: PASS
+final B online / charging / 2.4G: PASS
+final B percent equals raw byte 8: PASS
+final C online / not charging / 2.4G: PASS
+final C percent equals raw byte 8: PASS
+final D wired / null percent / charging: PASS
+final E-sleep grey / null percent / sleeping: PASS
+final E-disconnect has no Delux card: PASS
+E-unreadable remained readable (state not constructed): PASS
+TOTAL=20 PASS=20 FAIL=0
+ASSERT=PASS
+EXIT=0

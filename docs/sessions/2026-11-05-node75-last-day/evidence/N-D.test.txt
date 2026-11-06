@@ -1,0 +1,121 @@
+STATE=N-D
+REQUESTED_HARDWARE_STATE=切到 2.4G 无线在线、未插线
+COMMAND=./Voltide-Test.exe --test
+START_UTC=2026-11-05T15:12:44Z
+TEST_EXE_SHA256_BEFORE=1239180982e182dbe96970180db32fcef6edf9916ac1ee417db1404e94b43243 */d/claudework/Voltide/Voltide-Test.exe
+
+--- FULL STDOUT+STDERR ---
+devices: 6
+----------------------------------------
+name    : NuPhy Node 75 LP
+brand   : NuPhy
+model   : Node 75 LP
+vid/pid : 19F5:2620
+path    : \\?\hid#vid_19f5&pid_2620&mi_03#9&5c43ccc&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}
+online  : True
+sleeping: False
+percent : null
+charging: False
+chgKnown: True
+detail  : 2.4G
+raw     : 00 AA 05 FF 21 01 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+error   : 电量不可读（该通道返回空值）
+----------------------------------------
+name    : ZD-S-C3
+brand   : ZD-S-C3
+model   : 
+vid/pid : 0000:0000
+path    : BluetoothLE#BluetoothLEcc:5e:f8:d7:0d:66-a0:5a:59:2c:c0:c3
+online  : True
+sleeping: False
+percent : null
+charging: False
+chgKnown: False
+detail  : 蓝牙
+raw     : 
+error   : 设备未提供电池服务（0x180F）
+----------------------------------------
+name    : Node 75 LP-1
+brand   : Node 75 LP-1
+model   : 
+vid/pid : 0000:0000
+path    : BluetoothLE#BluetoothLEcc:5e:f8:d7:0d:66-c0:00:f5:fc:e1:6b
+online  : False
+sleeping: True
+percent : null
+charging: False
+chgKnown: False
+detail  : 蓝牙
+raw     : 2A19=64
+error   : 蓝牙未连接，缓存值不展示
+----------------------------------------
+name    : 英菲克 IN9
+brand   : INPHIC
+model   : IN9
+vid/pid : 248A:5B2F
+path    : \\?\hid#vid_248a&pid_5b2f&mi_01&col04#9&1273a62&0&0003#{4d1e55b2-f16f-11cf-88cb-001111000030}
+online  : True
+sleeping: False
+percent : 58%
+charging: False
+chgKnown: True
+detail  : 2.4G
+raw     : 0C 01 20 00 01 01 10 00 4D 39 30 39 30 01 00 25 26 FF 3A 00
+error   : 
+----------------------------------------
+name    : Delux M700 Pro+
+brand   : Delux
+model   : M700 Pro+
+vid/pid : 320F:228A
+path    : \\?\hid#vid_320f&pid_228a&mi_01&col04#8&5d87099&0&0003#{4d1e55b2-f16f-11cf-88cb-001111000030}
+online  : True
+sleeping: False
+percent : 96%
+charging: False
+chgKnown: True
+detail  : 2.4G
+raw     : 04 00 00 1A 00 00 00 00 60 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+error   : 
+----------------------------------------
+name    : Xbox 手柄
+brand   : XBOX
+model   : CONTROLLER
+vid/pid : 0000:0000
+path    : @xinput:0
+online  : True
+sleeping: False
+percent : null
+charging: False
+chgKnown: True
+detail  : 蓝牙手柄
+raw     : type=0 level=0
+error   : 蓝牙手柄电量不可读
+----------------------------------------
+bluetooth
+已配对 BLE 设备：2
+  ZD-S-C3
+    id: BluetoothLE#BluetoothLEcc:5e:f8:d7:0d:66-a0:5a:59:2c:c0:c3
+    地址: A05A592CC0C3  连接: Connected
+    服务列表: 成功，数量 6
+      00001800-0000-1000-8000-00805f9b34fb
+      00001801-0000-1000-8000-00805f9b34fb
+      0000ff10-0000-1000-8000-00805f9b34fb
+      0000180a-0000-1000-8000-00805f9b34fb
+      0000ff00-0000-1000-8000-00805f9b34fb
+      00001812-0000-1000-8000-00805f9b34fb
+    电量不可读: 设备未提供电池服务（0x180F）（服务:成功）
+  Node 75 LP-1
+    id: BluetoothLE#BluetoothLEcc:5e:f8:d7:0d:66-c0:00:f5:fc:e1:6b
+    地址: C000F5FCE16B  连接: Disconnected
+    服务列表（缓存）: 成功，数量 6
+      00001800-0000-1000-8000-00805f9b34fb
+      00001801-0000-1000-8000-00805f9b34fb
+      0000180a-0000-1000-8000-00805f9b34fb
+      0000180f-0000-1000-8000-00805f9b34fb
+      00001813-0000-1000-8000-00805f9b34fb
+      00001812-0000-1000-8000-00805f9b34fb
+    电量: 100%（服务:成功 特征:成功 读取:成功）
+
+--- END OF FULL OUTPUT ---
+TEST_EXIT=0
+END_UTC=2026-11-05T15:12:51Z

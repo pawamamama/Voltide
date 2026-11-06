@@ -1,0 +1,13 @@
+STATE=N-C
+REQUESTED_HARDWARE_STATE=拔掉 USB 线，回到蓝牙在线
+CONFIRMATION_QUESTION=是否确认已拔掉 USB 线并回到蓝牙在线（N-C）？
+USER_ANSWER_VERBATIM=插有线不拨到有线档位也还是蓝牙，确认是蓝牙　没有插线
+USER_CONFIRMED=YES
+CONFIRMED_AT_UTC=2026-11-05T14:34:35Z
+EVIDENCE_SOURCE=本轮用户消息，不是历史日志
+INTERPRETATION=用户明确确认当前数据连接是蓝牙且当前没有插线；前半句补充解释 N-B 当时虽插有线但未拨到有线档位，数据连接仍是蓝牙。
+N_B_SUPPLEMENT=该说明用于解释 N-B 物理状态，不回改 N-B.test.txt / N-B.probe.txt 原始输出，不把用户说明升级成协议测量结论。
+BASELINE_SEGMENT=N-B onward: Voltide-Test.exe SHA256 1239180982e182dbe96970180db32fcef6edf9916ac1ee417db1404e94b43243
+PRE_CAPTURE_RECHECK_UTC=2026-11-05T14:34:35Z
+PRE_CAPTURE_MATCH_N_B_BASELINE=YES
+NOTE=用户确认后才运行 N-C 的 --test 与只读探针；若硬件状态实际改变，应由用户主动说明并重新确认。

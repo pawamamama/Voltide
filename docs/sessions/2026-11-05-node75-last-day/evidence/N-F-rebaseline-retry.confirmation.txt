@@ -1,0 +1,13 @@
+STATE=N-F
+OUTPUT_PREFIX=N-F-rebaseline-retry
+REQUESTED_HARDWARE_STATE=失去无线、只剩纯有线（2.4G 接收器已真正拔下，键盘在有线档位）
+CONFIRMATION_QUESTION=是否确认已失去无线、只剩纯有线（N-F）？
+USER_ANSWER_VERBATIM=把错了 现在是的拔下来了
+USER_CONFIRMED=YES
+CONFIRMED_AT_UTC=2026-11-05T16:03:36Z
+EVIDENCE_SOURCE=本轮用户消息，不是历史日志
+BASELINE_EXE_SHA256=9c1fe05eaf63c2171eea8b045c82208bdf60a176253151e82395943ca0519266
+BASELINE_SEGMENT=N-D-rebaseline onward: 9c1fe05e…；旧 N-F-rebaseline.* 是错误设备状态，保留为失败尝试，不覆盖
+PRE_CAPTURE_RECHECK_UTC=2026-11-05T16:03:36Z
+PRE_CAPTURE_MATCH_N_E_REBASELINE=YES
+NOTE=上一次 N-F-rebaseline 采到的是拔错设备的状态；本次为纠正后的纯有线重试，输出前缀 N-F-rebaseline-retry。

@@ -530,6 +530,17 @@ namespace Voltide.UI
 
         // -------------------------------------------------------------- text
 
+        /// <summary>
+        /// The evidence-based Delux rule applies only to this model. Other
+        /// devices keep their existing grey-last-value semantics.
+        /// </summary>
+        private static bool IsDeluxM700(DeviceSnapshot snap)
+        {
+            return snap != null && snap.Info != null &&
+                   snap.Info.Brand == "Delux" &&
+                   snap.Info.Model == "M700 Pro+";
+        }
+
         private struct CardText
         {
             public string Brand;
@@ -572,9 +583,12 @@ namespace Voltide.UI
                 // sleeps: "--" told the reader nothing, whereas a grey 48% says "still
                 // paired, just idle". The liquid stays off, so it never looks live.
                 bool live = r.Percent.HasValue;
+                bool deluxUnreadable = IsDeluxM700(snap) && r.Online &&
+                                       !r.Sleeping && !live;
                 int? shown = live
                     ? r.Percent
-                    : (lastPct > 0.5f ? (int?)Math.Round(lastPct) : null);
+                    : (lastPct > 0.5f && !deluxUnreadable
+                        ? (int?)Math.Round(lastPct) : null);
 
                 t.PctColor = (live && shown.HasValue) ? PrimaryFor(shown.Value) : TextMuted;
 

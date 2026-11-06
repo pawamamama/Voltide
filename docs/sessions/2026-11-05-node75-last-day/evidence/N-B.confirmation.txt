@@ -1,0 +1,11 @@
+STATE=N-B
+REQUESTED_HARDWARE_STATE=保持蓝牙在线，插入 USB 有线
+CONFIRMATION_QUESTION=是否确认已保持蓝牙在线并插入 USB 线（N-B）？
+USER_ANSWER=ok了
+USER_CONFIRMED=YES
+USER_CONFIRMED_AT_UTC=2026-11-05T13:25:02Z
+CAPTURE_RESUMED_AT_UTC=2026-11-05T14:25:01Z
+EVIDENCE_SOURCE=本轮用户消息；硬件确认与采集之间因共享工作树停止条件 3 暂停
+BASELINE_SEGMENT=N-B onward: Voltide-Test.exe SHA256 1239180982e182dbe96970180db32fcef6edf9916ac1ee417db1404e94b43243; N-A remains old-binary segment
+FREEZE_CONFIRMATION=local_18b1096a-1816-4f2b-9b79-206494c609a5 已明确回复冻结；本地复核见 evidence/00-new-baseline-N-B.txt
+NOTE=用户已确认 N-B 后，本会话按决策会话转达的用户裁决等待多彩冻结，再以当前二进制重新建立基线；未要求用户重新确认硬件状态。若此后硬件状态实际改变，应由用户主动说明并重新确认。

@@ -1,0 +1,8 @@
+pre-A no FF frames:
+0
+pre-A cached 0x1A frames:
+1
+provider has bounded reread:
+0
+ASSERT=FAIL (expected before implementation)
+EXIT=1

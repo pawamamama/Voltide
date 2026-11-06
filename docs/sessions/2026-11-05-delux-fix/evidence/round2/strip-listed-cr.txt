@@ -1,0 +1,4 @@
+trimmed=src\UI\MainForm.cs
+trimmed=src\UI\TrayApp.cs
+trimmed=src\UI\CardRenderer.cs
+EXIT=0

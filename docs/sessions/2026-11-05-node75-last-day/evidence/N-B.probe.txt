@@ -1,0 +1,52 @@
+STATE=N-B
+REQUESTED_HARDWARE_STATE=保持蓝牙在线，插入 USB 有线
+COMMAND=powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\claudework\Voltide\docs\sessions\2026-11-05-node75-last-day\evidence\probes\probe-node75.ps1 -State N-B -AssemblyPath D:\claudework\Voltide\Voltide-Test.exe
+START_UTC=2026-11-05T14:25:51Z
+
+--- FULL STDOUT+STDERR ---
+PROBE_BEGIN state=N-B
+PROBE_TIME_UTC 2026-11-05T14:25:52.2977168Z
+PWD D:\claudework\Voltide
+ASSEMBLY D:\claudework\Voltide\Voltide-Test.exe
+ASSEMBLY_FULLNAME Voltide-Test, Version=2.1.4.0, Culture=neutral, PublicKeyToken=null
+PNP_PRESENT_BEGIN
+PNP present=yes status=OK class=Bluetooth friendly=Node 75 LP-1 instanceId=BTHLE\DEV_C000F5FCE16B\A&399AD1C5&0&C000F5FCE16B
+PNP_PRESENT_COUNT 1
+PNP_PRESENT_END
+PNP_ALL_BEGIN
+PNP present=unknown status=Unknown class=HIDClass friendly=符合 HID 标准的用户控制设备 instanceId=HID\VID_19F5&PID_1030&MI_02&COL03\8&18832D46&0&0002
+PNP present=unknown status=Unknown class=USB friendly=USB Composite Device instanceId=USB\VID_19F5&PID_1030\NUPHY_KEYBORD_0720
+PNP present=unknown status=Unknown class=Keyboard friendly=HID Keyboard Device instanceId=HID\VID_19F5&PID_2620&MI_01\9&3B57B3A2&0&0000
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_1030&MI_03\7&1969277&1&0003
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_2620&MI_02\8&30901BE9&0&0002
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_1030&MI_02\7&1969277&1&0002
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_1030&MI_01\7&1969277&1&0001
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_1030&MI_00\7&1969277&1&0000
+PNP present=unknown status=Unknown class=HIDClass friendly=HID-compliant device instanceId=HID\VID_19F5&PID_1030&MI_03\8&2BB34984&0&0000
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_1020\NUPHY_KICK75
+PNP present=unknown status=Unknown class=Keyboard friendly=HID Keyboard Device instanceId=HID\VID_19F5&PID_1030&MI_00\8&2DBDBED1&0&0000
+PNP present=unknown status=Unknown class=Mouse friendly=HID-compliant mouse instanceId=HID\VID_19F5&PID_2620&MI_02&COL01\9&299B7A8E&0&0000
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_2620&MI_03\8&30901BE9&0&0003
+PNP present=unknown status=Unknown class=Keyboard friendly=HID Keyboard Device instanceId=HID\VID_19F5&PID_2620&MI_00\9&178075E0&0&0000
+PNP present=unknown status=Unknown class=HIDClass friendly=符合 HID 标准的系统控制器 instanceId=HID\VID_19F5&PID_2620&MI_02&COL02\9&299B7A8E&0&0001
+PNP present=unknown status=Unknown class=Mouse friendly=HID-compliant mouse instanceId=HID\VID_19F5&PID_1030&MI_02&COL01\8&18832D46&0&0000
+PNP present=unknown status=Unknown class=HIDClass friendly=符合 HID 标准的用户控制设备 instanceId=HID\VID_19F5&PID_2620&MI_02&COL03\9&299B7A8E&0&0002
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_2620&MI_00\8&30901BE9&0&0000
+PNP present=unknown status=Unknown class=HIDClass friendly=HID-compliant device instanceId=HID\VID_19F5&PID_2620&MI_03\9&5C43CCC&0&0000
+PNP present=unknown status=Unknown class=Keyboard friendly=HID Keyboard Device instanceId=HID\VID_19F5&PID_1030&MI_01\8&5531108&0&0000
+PNP present=unknown status=Unknown class=USB friendly=USB Composite Device instanceId=USB\VID_19F5&PID_2620\NUPHY_KEYBORD_0720
+PNP present=unknown status=Unknown class=HIDClass friendly=符合 HID 标准的系统控制器 instanceId=HID\VID_19F5&PID_1030&MI_02&COL02\8&18832D46&0&0001
+PNP present=unknown status=Unknown class=HIDClass friendly=USB 输入设备 instanceId=USB\VID_19F5&PID_2620&MI_01\8&30901BE9&0&0001
+PNP present=unknown status=Unknown class=HIDClass friendly=符合 HID 标准的供应商定义设备 instanceId=HID\VID_19F5&PID_1020\8&224C0A53&0&0000
+PNP present=unknown status=OK class=Bluetooth friendly=Node 75 LP-1 instanceId=BTHLE\DEV_C000F5FCE16B\A&399AD1C5&0&C000F5FCE16B
+PNP_ALL_COUNT 25
+PNP_ALL_END
+HID_NATIVE_BEGIN
+HID_NUPHY_COUNT 0
+HID_NATIVE_END
+HID_65_CANDIDATES 0
+PROBE_END
+
+--- END OF FULL OUTPUT ---
+PROBE_EXIT=0
+END_UTC=2026-11-05T14:26:08Z

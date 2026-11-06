@@ -1,0 +1,17 @@
+153:                    bool batteryAfterLink = false;
+178:                        batteryAfterLink = firstBatteryAfterLink;
+192:                            batteryAfterLink = linkUp && rereadBattery;
+316:                        if (!batteryAfterLink)
+376:            out bool batteryAfterLink)
+382:            batteryAfterLink = false;
+390:                bool freshBattery;
+396:                                              out freshBattery);
+397:                if (freshBattery) last = reply;
+410:                    batteryAfterLink = freshBattery;
+426:            out bool linkUp, out byte[] linkFrame, out bool batteryAfterLink)
+432:            batteryAfterLink = false;
+434:            byte[] lastAfterLink = null;
+459:                        lastAfterLink = null;
+470:                    if (linkUp) lastAfterLink = p;
+474:            batteryAfterLink = lastAfterLink != null;
+475:            if (lastAfterLink != null) last = lastAfterLink;

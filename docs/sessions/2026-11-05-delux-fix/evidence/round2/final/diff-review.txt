@@ -1,0 +1,16 @@
+# 第三轮最终补验只读差异审查
+
+审查代理结论：`APPROVE — 补证非阻塞`。
+
+- CRITICAL：0
+- HIGH：0
+- MEDIUM：0
+- LOW：1 — 修复前与最终版 `E-sleep` / `E-disconnect` 文本完全相同，缺少 exe 哈希和逐态日志顺序；同态输出稳定可解释，且 A–D 数值随真机变化，未认定复用旧输出。
+
+LOW 补证：
+
+- `final/binary-hashes.txt`：最终 `Voltide.exe` SHA256 `33a6f950ba79eb5b66ea6b3b35ba68cb29654731abf61f5f1431c16ec2d988e0`；最终 `Voltide-Test.exe` SHA256 `975230ce83d10b9876bfae0c8c62f04bb0131166f3a2d13382aaa6e641444e45`。
+- `final/log-order.txt`：`build-final.txt` 早于 A/B/C/D/E-sleep/E-disconnect 六份输出，时间顺序与逐态物理切换一致。
+- A/B/C 数值随真机电量变化，D 有线帧与 E-sleep/E-disconnect 在同状态下文本稳定，因此同名内容相同不构成伪造证据。
+
+其余四项通过：六态字段语义一致、E-unreadable/GUI 截图均如实标未验证、`git diff` 仍只含四个允许源码文件、默认 `git diff --check` 的 CRLF 差异如实记录且未改 `.gitattributes` / Git 配置。
