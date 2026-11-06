@@ -1,0 +1,2 @@
+FAIL A: docs\sessions\2026-11-06-aula-fix\evidence\mutant-exit.txt
+  - test output does not end with EXIT=0

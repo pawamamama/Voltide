@@ -1,0 +1,3 @@
+FAIL D: docs\sessions\2026-11-06-aula-fix\evidence\before-D.txt
+  - vid/pid: expected 258A:010C, got '3554:FA09'
+  - path: expected marker 'vid_258a&pid_010c', got '\\\\?\\hid#vid_3554&pid_fa09&mi_01&col01#9&1fc98c34&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}'

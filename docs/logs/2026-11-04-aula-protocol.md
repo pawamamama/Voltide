@@ -130,6 +130,30 @@ Verified 2026-11-04 with wired + receiver: the card was reported as
 unplugged) is implemented but **not yet verified on hardware** — the keyboard
 stopped enumerating before that test could run.
 
+### 2026-11-06 six-state hardware verification
+
+The physical switch has Bluetooth / 2.4G / wired positions; with no cable,
+the wired position powers the keyboard off. Baseline and rebuilt console test
+binaries produced the same results. The 0x4A query stayed on the verified
+20-byte `13 4A 01 00 ...` frame; no configuration or wired command was swept.
+
+| State | Hardware setup | Reading | Reply / probe |
+| --- | --- | --- | --- |
+| A | 2.4G dongle, no cable | `100%`, charging false, `2.4G · 档位` | `13 4A 01 00 02 64 01 00 00 00 00 00 00 00 00 00 00 00 00 C5` |
+| B | 2.4G dongle, cable plugged, switch still 2.4G | `100%`, charging true, `2.4G · 档位` | `13 4A 01 00 02 64 10 00 00 00 00 00 00 00 00 00 00 00 00 D4` |
+| C | cable removed, switch still 2.4G | `100%`, charging false, `2.4G · 档位` | `13 4A 01 00 02 64 01 00 00 00 00 00 00 00 00 00 00 00 00 C5` |
+| D | wired switch + cable, dongle unplugged | one `258A:010C` card, percent null, charging true, `USB 有线 · 仅充电状态` | no battery command on the wired channel |
+| E | wired switch + cable, dongle replugged | one AULA card, no MCHOSE duplicate, percent null, charging true | `13 4A ... 5E` sent to the receiver's `FF02/0002` channel timed out 3/3 times |
+| F | cable and dongle removed | no AULA/MCHOSE card, other cards unchanged | `devices: 3` in the final test |
+
+In state B, a present-only PnP listing showed `3554:FA09` but not `258A:010C`:
+plugging the cable while the switch stays on 2.4G changes charging evidence,
+not the data transport. In state E, the read-only `0x4A` probe confirms that
+the receiver path is enumerable but the RF keyboard does not answer; the wired
+card therefore must not reuse the previous wireless percentage. Full console
+outputs and assertions are in
+`docs/sessions/2026-11-06-aula-fix/evidence/`.
+
 ## Caution
 
 A blind sweep of the 6-byte wired command channel switched the keyboard into

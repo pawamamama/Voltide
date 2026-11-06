@@ -1,0 +1,14 @@
+review-before-A.txt: PASS A: docs\sessions\2026-11-06-aula-fix\evidence\00-baseline-test.txt 
+review-before-B.txt: PASS B: docs\sessions\2026-11-06-aula-fix\evidence\before-B.txt 
+review-before-C.txt: PASS C: docs\sessions\2026-11-06-aula-fix\evidence\before-C.txt 
+review-before-D.txt: PASS D: docs\sessions\2026-11-06-aula-fix\evidence\before-D-retry.txt 
+review-before-E.txt: PASS E: docs\sessions\2026-11-06-aula-fix\evidence\before-E.txt 
+review-before-F.txt: PASS F: docs\sessions\2026-11-06-aula-fix\evidence\before-F-retry.txt 
+review-final-A.txt: PASS A: docs\sessions\2026-11-06-aula-fix\evidence\final-A.txt 
+review-final-B.txt: PASS B: docs\sessions\2026-11-06-aula-fix\evidence\final-B.txt 
+review-final-C.txt: PASS C: docs\sessions\2026-11-06-aula-fix\evidence\final-C.txt 
+review-final-D.txt: PASS D: docs\sessions\2026-11-06-aula-fix\evidence\final-D.txt 
+review-final-E.txt: PASS E: docs\sessions\2026-11-06-aula-fix\evidence\final-E.txt 
+review-final-F.txt: PASS F: docs\sessions\2026-11-06-aula-fix\evidence\final-F.txt 
+review-invalid-D.txt: FAIL D: docs\sessions\2026-11-06-aula-fix\evidence\before-D.txt   - vid/pid: expected 258A:010C, got '3554:FA09'   - path: expected marker 'vid_258a&pid_010c', got '\\\\?\\hid#vid_3554&pid_fa09&mi_01&col01#9&1fc98c34&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}' 
+review-invalid-F.txt: FAIL F: docs\sessions\2026-11-06-aula-fix\evidence\before-F.txt   - AULA card count: expected 0, got 1 

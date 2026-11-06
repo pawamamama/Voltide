@@ -1,0 +1,45 @@
+
+
+Status       : OK
+FriendlyName : USB 输入设备
+InstanceId   : USB\VID_3554&PID_FA09&MI_01\8&37B33DB9&1&0001
+
+Status       : OK
+FriendlyName : HID Keyboard Device
+InstanceId   : HID\VID_3554&PID_FA09&MI_00\9&805FFEF&0&0000
+
+Status       : OK
+FriendlyName : HID-compliant mouse
+InstanceId   : HID\VID_3554&PID_FA09&MI_01&COL05\9&1FC98C34&0&0004
+
+Status       : OK
+FriendlyName : 符合 HID 标准的供应商定义设备
+InstanceId   : HID\VID_3554&PID_FA09&MI_01&COL01\9&1FC98C34&0&0000
+
+Status       : OK
+FriendlyName : 符合 HID 标准的供应商定义设备
+InstanceId   : HID\VID_3554&PID_FA09&MI_01&COL06\9&1FC98C34&0&0005
+
+Status       : OK
+FriendlyName : 符合 HID 标准的用户控制设备
+InstanceId   : HID\VID_3554&PID_FA09&MI_01&COL02\9&1FC98C34&0&0001
+
+Status       : OK
+FriendlyName : 符合 HID 标准的系统控制器
+InstanceId   : HID\VID_3554&PID_FA09&MI_01&COL03\9&1FC98C34&0&0002
+
+Status       : OK
+FriendlyName : USB 输入设备
+InstanceId   : USB\VID_3554&PID_FA09&MI_00\8&37B33DB9&1&0000
+
+Status       : OK
+FriendlyName : USB Composite Device
+InstanceId   : USB\VID_3554&PID_FA09\7&1CEC8A89&0&2
+
+Status       : OK
+FriendlyName : HID Keyboard Device
+InstanceId   : HID\VID_3554&PID_FA09&MI_01&COL04\9&1FC98C34&0&0003
+
+
+
+EXIT=0

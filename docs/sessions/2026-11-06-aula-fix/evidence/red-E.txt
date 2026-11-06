@@ -1,0 +1,1 @@
+PASS E: docs\sessions\2026-11-06-aula-fix\evidence\before-E.txt

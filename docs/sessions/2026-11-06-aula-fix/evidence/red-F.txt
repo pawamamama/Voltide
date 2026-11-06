@@ -1,0 +1,2 @@
+FAIL F: docs\sessions\2026-11-06-aula-fix\evidence\before-F.txt
+  - AULA card count: expected 0, got 1

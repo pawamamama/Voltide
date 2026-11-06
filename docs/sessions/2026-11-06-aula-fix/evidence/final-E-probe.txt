@@ -1,0 +1,11 @@
+vid/pid: 3554:FA09
+usage  : FF02/0002
+in/out : 20/20
+path   : \\?\hid#vid_3554&pid_fa09&mi_01&col01#8&3399404b&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}
+query  : 13 4A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 5E
+reply  : timeout
+query  : 13 4A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 5E
+reply  : timeout
+query  : 13 4A 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 5E
+reply  : timeout
+EXIT=0

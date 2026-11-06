@@ -192,7 +192,12 @@
 - **Mitigation:** Plug a MCHOSE receiver and compare its interface layout; if it
   also has `FF04`, look for a device-identifying query (the `0x44` status block
   answers 14 bytes and is not decoded yet) before trusting the label.
-- **Related:** `docs/logs/2026-11-04-aula-protocol.md`, README support list.
+- **2026-11-06 verification:** With the AULA wired keyboard and its receiver
+  both enumerated (state E), `--test` produced one AULA card and no MCHOSE
+  duplicate. `DeviceManager` dropped the later provider on the same receiver
+  HID path. This does **not** prove that no MCHOSE receiver exposes `FF04`.
+- **Related:** `docs/logs/2026-11-04-aula-protocol.md`, README support list,
+  `docs/sessions/2026-11-06-aula-fix/evidence/final-E.txt`.
 
 ## KI-12 — Xbox-compatible pad over Bluetooth exposes no battery to Windows
 
@@ -231,7 +236,12 @@
 - **Mitigation:** Observe `0x4A` over a long discharge. If it drops to
   75/50/25, record it as a level; if it never moves, document that the firmware
   only reports full.
-- **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.
+- **2026-11-06 verification:** States A/B/C returned `frame[5] = 0x64` in both
+  the baseline and final binaries. No value other than 100 was observed, so
+  the coarse-level question remains open; no new mapping was introduced.
+- **Related:** `docs/logs/2026-11-04-battery-accuracy.md`,
+  `docs/sessions/2026-11-06-aula-fix/evidence/final-A.txt`, `final-B.txt`,
+  `final-C.txt`.
 
 ## KI-14 — Any 258A:010C keyboard can be reported as an AULA F87 Pro
 
@@ -246,7 +256,15 @@
 - **Impact:** A mislabeled card. When the AULA dongle is also present, `_wired`
   is set and `Read()` returns the "USB 有线 · 仅充电状态" reading without
   querying `0x4A`, so the 2.4G percentage is not shown either.
+- **2026-11-06 verification:** Cable-only state D is no longer unverified:
+  `258A:010C` produced one AULA card with `percent=null`, `charging=true` and
+  `USB 有线 · 仅充电状态`; no stale 2.4G percentage was shown. In state E
+  (wired keyboard + receiver), a read-only `0x4A` probe on the receiver timed
+  out 3/3, so the wired-only reading has hardware evidence. The generic ID
+  false-positive risk remains open: no new device-identifying filter was added.
 - **Mitigation:** Find a vendor-specific collection layout for the wired channel
   (the tested unit exposes a `0xFF00` collection with 6- and 520-byte feature
   reports) and require it before claiming the device. Do not guess a name
   filter from the generic string.
+- **Related:** `docs/sessions/2026-11-06-aula-fix/evidence/final-D.txt`,
+  `final-E.txt`, `final-E-probe.txt`.

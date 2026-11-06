@@ -1,0 +1,57 @@
+docs/sessions/2026-11-06-aula-fix/evidence/00-baseline-build.txt 191 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/00-baseline-test.txt 3509 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/AulaProbe.cs 3056 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/assert_aula_state.py 4292 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/aula-probe.exe 11776 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-B-pnp.txt 1305 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-B.txt 3207 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-C.txt 3208 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-D-pnp.txt 0 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-D-retry.txt 2784 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-D.txt 2784 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-E-probe.txt 432 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-E.txt 2784 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-F-retry.txt 2382 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/before-F.txt 2740 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/build-final.txt 191 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-A.txt 2801 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-B.txt 2800 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-C.txt 2801 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-D.txt 2784 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-E-probe.txt 432 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-E.txt 2784 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-F.txt 2382 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-red-A.txt 64 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-red-B.txt 64 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-red-C.txt 64 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-red-D.txt 64 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-red-E.txt 64 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/final-red-F.txt 64 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/git-gates.txt 710 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-A-corrected.txt 73 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-A.txt 113 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-B.txt 65 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-C.txt 65 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-D-retry.txt 71 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-D.txt 65 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-E.txt 65 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-F-retry.txt 71 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/red-F.txt 105 bytes
+docs/sessions/2026-11-06-aula-fix/evidence/wired-switch-pnp.txt 2743 bytes
+ README.md                             |  2 +-
+ docs/bugs/known-issues.md             | 22 ++++++++++++++++++++--
+ docs/logs/2026-11-04-aula-protocol.md | 24 ++++++++++++++++++++++++
+ 3 files changed, 45 insertions(+), 3 deletions(-)
+## fix/battery-accuracy
+ M README.md
+ M docs/bugs/known-issues.md
+ M docs/logs/2026-11-04-aula-protocol.md
+?? docs/sessions/2026-11-06-aula-fix/
+?? run-error.txt
+--- final status ---
+## fix/battery-accuracy
+ M README.md
+ M docs/bugs/known-issues.md
+ M docs/logs/2026-11-04-aula-protocol.md
+?? docs/sessions/2026-11-06-aula-fix/
+?? run-error.txt

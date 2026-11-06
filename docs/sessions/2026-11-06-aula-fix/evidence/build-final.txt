@@ -1,0 +1,6 @@
+Compiling GUI (34 files)...
+Compiling console test build...
+
+GUI  -> D:\claudework\Voltide\Voltide.exe  (159,744 bytes)
+Test -> D:\claudework\Voltide\Voltide-Test.exe  (159,744 bytes)
+EXIT=0

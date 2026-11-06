@@ -1,0 +1,3 @@
+review-mutant-error.txt: FAIL A: docs\sessions\2026-11-06-aula-fix\evidence\mutant-error.txt   - error: expected '', got 'injected failure' 
+review-mutant-exit.txt: FAIL A: docs\sessions\2026-11-06-aula-fix\evidence\mutant-exit.txt   - test output does not end with EXIT=0 
+review-mutant-raw.txt: FAIL A: docs\sessions\2026-11-06-aula-fix\evidence\mutant-raw.txt   - raw: checksum mismatch   - raw frame[5]=50 does not match percent=100 
