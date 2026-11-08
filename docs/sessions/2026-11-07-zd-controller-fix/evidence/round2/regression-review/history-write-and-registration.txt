@@ -1,0 +1,188 @@
+===== e88f353 methods around write =====
+281-                    }
+282-                    sink.Frame = data;
+283-                };
+284-                notify.ValueChanged += handler;
+285-
+286-                bool subscribed;
+287-                GattCommunicationStatus sub = Await(
+288-                    notify.WriteClientCharacteristicConfigurationDescriptorAsync(
+289-                        GattClientCharacteristicConfigurationDescriptorValue.Notify),
+290-                    GattTimeoutMs, out subscribed);
+291-                if (!subscribed) abandoned = true;
+292-                if (sub != GattCommunicationStatus.Success)
+293-                {
+294-                    return Failure("订阅 FF02 失败（" + sub + "）");
+295-                }
+296-
+297-                byte sn = NextSequence();
+298-                byte[] frame = new byte[] { 0x03, BatteryCommand, sn };
+299-                bool written;
+300-                GattCommunicationStatus writeStatus = AwaitWrite(
+301:                    write.WriteValueWithResultAsync(ToBuffer(frame),
+302:                        GattWriteOption.WriteWithoutResponse),
+303-                    GattTimeoutMs, out written);
+304-                if (!written) abandoned = true;
+305-                if (writeStatus != GattCommunicationStatus.Success)
+306-                {
+307-                    return Failure("写入电量查询失败（" + writeStatus + "）");
+308-                }
+309-
+310-                for (int waited = 0; waited < NotifyTimeoutMs && sink.Frame == null; waited += 50)
+311-                {
+312-                    Thread.Sleep(50);
+313-                }
+314-
+315-                return Parse(sink.Frame);
+316-            }
+317-            catch (Exception ex)
+318-            {
+319-                return Failure("BLE 读取失败：" + Describe(ex));
+320-            }
+321-            finally
+322-            {
+323-                if (notify != null && handler != null)
+324-                {
+325-                    try { notify.ValueChanged -= handler; } catch { }
+326-                }
+327-                // Skipping Dispose after a timed-out WinRT call is deliberate:
+328-                // disposing with an operation in flight blocked for 40 s+.
+329-                if (bt != null && !abandoned)
+330-                {
+331-                    try { bt.Dispose(); } catch { }
+332-                }
+333-            }
+334-        }
+335-
+336-        private static DeviceReading Parse(byte[] frame)
+337-        {
+338-            if (frame == null) return Failure("未收到电量回复（手柄可能已休眠）");
+339-
+340-            DeviceReading r = new DeviceReading();
+341-            r.UpdatedAt = DateTime.Now;
+342-            r.Online = true;
+343-            r.Raw = Hex(frame);
+344-
+345-            if (frame.Length < 3 || frame[1] != BatteryCommand)
+346-            {
+347-                r.Error = "回复帧格式不符";
+
+===== 63ea646 KnownOrScan =====
+113-                ? "@xinput:" + slot
+114-                : "ble:" + address.Address.ToString("X12");
+115-            d.IsCharging = wired;
+116-            d.ProviderName = Name;
+117-            found.Add(d);
+118-            return found;
+119-        }
+120-
+121:        private ControllerAddress KnownOrScan(bool zdUsb)
+122-        {
+123-            lock (_scanLock)
+124-            {
+125-                if (_known != null && (DateTime.Now - _knownAt).TotalMinutes < 30)
+126-                {
+127-                    return _known;
+128-                }
+129-
+130-                // While wired the BLE side stops advertising (measured: no
+131-                // packets for 12 s), so a scan cannot find it. Fall back to the
+132-                // address learned during an earlier wireless session, but only
+133-                // when the ZD USB collection proves the cable is this pad's:
+134-                // another wired Xbox pad also makes XInput report "wired".
+135-                if (zdUsb)
+136-                {
+137-                    ControllerAddress saved = LoadSavedAddress();
+138-                    if (saved != null)
+139-                    {
+140-                        _known = saved;
+141-                        _knownAt = DateTime.Now;
+142-                        return saved;
+143-                    }
+144-                }
+145-
+146-                // A miss is cached too: otherwise every refresh blocks for the
+147-                // full scan timeout while the controller is off.
+148-                if ((DateTime.Now - _scanMissAt).TotalSeconds < ScanMissSeconds)
+149-                {
+150-                    return null;
+151-                }
+152-            }
+153-
+154-            ControllerAddress found = ScanForController(ScanTimeoutMs);
+155-            lock (_scanLock)
+156-            {
+157-                if (found != null)
+158-                {
+159-                    _known = found;
+160-                    _knownAt = DateTime.Now;
+161-                    SaveAddress(found.Address);
+162-                }
+163-                else
+164-                {
+165-                    // A full scan found no ZD advertisement. Do not fall back
+166-                    // to the saved address just because some XInput slot is
+167-                    // active: that slot may belong to another pad, and claiming
+168-                    // it would hide that pad's own reading under this card.
+169-                    _scanMissAt = DateTime.Now;
+170-                }
+171-            }
+172-            return found;
+173-        }
+174-
+175-        private static ControllerAddress LoadSavedAddress()
+176-        {
+177-            try
+178-            {
+179-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(SettingsKey, false))
+180-                {
+181-                    if (key == null) return null;
+182-                    string text = key.GetValue(AddressValue) as string;
+183-                    ulong value;
+184-                    if (text == null ||
+185-                        !ulong.TryParse(text, NumberStyles.HexNumber,
+186-                                        CultureInfo.InvariantCulture, out value) ||
+
+===== baseline provider registration =====
+36-            _providers.Add(new AsusHeadsetProvider());
+37-            _providers.Add(new TaiduProvider());
+38-            _providers.Add(new NuphyProvider());
+39:            _providers.Add(new BluetoothBatteryProvider());
+40:            _providers.Add(new ZhidongBleProvider());
+41-            _providers.Add(new ImecooProvider());
+42-            _providers.Add(new InphicProvider());
+43-            _providers.Add(new DeluxProvider());
+
+===== baseline BluetoothBatteryProvider Discover =====
+53-        public string Name { get { return "Bluetooth GATT"; } }
+54-
+55-        /// <summary>Why the last Discover() returned nothing, or null.</summary>
+56-        public string LastDiscoveryError { get { return _lastDiscoveryError; } }
+57-
+58:        public List<DeviceInfo> Discover(List<HidDeviceInfo> catalog)
+59-        {
+60-            // catalog is deliberately unused: this provider talks BLE, not HID.
+61-            List<DeviceInfo> found = new List<DeviceInfo>();
+62-
+63-            DeviceInformationCollection paired;
+64-            try
+65-            {
+66-                bool completed;
+67-                paired = Await(
+68-                    DeviceInformation.FindAllAsync(
+69-                        BluetoothLEDevice.GetDeviceSelectorFromPairingState(true)),
+70-                    EnumerateTimeoutMs, out completed);
+71-            }
+72-            catch (Exception ex)
+73-            {
+74-                _lastDiscoveryError = "蓝牙设备枚举失败：" + Describe(ex);
+75-                return found;
+76-            }
+77-
+78-            if (paired == null)
+79-            {
+80-                _lastDiscoveryError = "蓝牙设备枚举超时";
+81-                return found;
+82-            }
+83-
+HISTORY_EXIT=0

@@ -1,0 +1,3 @@
+Voltide processes: 0
+Exclusive open: OK (no bytes written)
+LOCKCHECK_EXIT=0

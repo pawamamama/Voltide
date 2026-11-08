@@ -1,0 +1,4 @@
+## fix/battery-accuracy
+?? docs/sessions/2026-11-07-zd-controller-fix/
+?? run-error.txt
+EXIT=0

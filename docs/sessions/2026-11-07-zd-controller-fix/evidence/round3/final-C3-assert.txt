@@ -1,0 +1,2 @@
+FAIL target is not online
+ASSERT_EXIT=1

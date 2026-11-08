@@ -1,0 +1,14 @@
+Compiling GUI (34 files)...
+Compiling console test build...
+
+GUI  -> D:\claudework\Voltide\Voltide.exe  (161,280 bytes)
+Test -> D:\claudework\Voltide\Voltide-Test.exe  (161,280 bytes)
+
+BUILD_EXIT=0
+DIFF_CHECK_EXIT=0
+CR_AT_EOL_EXIT=0
+ docs/bugs/known-issues.md                 |  23 +++-
+ docs/logs/2026-11-04-zd-s32-battery.md    |   8 ++
+ src/Providers/BluetoothBatteryProvider.cs |   6 +
+ src/Providers/ZhidongBleProvider.cs       | 205 +++++++++++++++++++++++++++---
+ 4 files changed, 215 insertions(+), 27 deletions(-)

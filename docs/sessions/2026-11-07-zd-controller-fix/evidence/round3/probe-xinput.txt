@@ -1,0 +1,5 @@
+slot=0 state_rc=0 battery_rc=0 type=0 level=0 packet=149323
+slot=1 state_rc=1167 battery_rc=1167 type=0 level=0 packet=0
+slot=2 state_rc=1167 battery_rc=1167 type=0 level=0 packet=0
+slot=3 state_rc=1167 battery_rc=1167 type=0 level=0 packet=0
+EXIT=0

@@ -1,0 +1,11 @@
+== USB VID_11C0 present? ==
+(none present)
+== classic Xbox BT node ==
+
+Status FriendlyName             InstanceId                                                        
+------ ------------             ----------                                                        
+OK     Xbox Wireless Controller BTHENUM\DEV_A05A5E20C0C3\A&2A4A198E&0&BLUETOOTHDEVICE_A05A5E20C0C3
+
+
+
+PROBE_EXIT=0

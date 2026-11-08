@@ -1,0 +1,20 @@
+f9a842f fix(providers): release the ZD-S32 GATT service after each read
+f22dbdb fix(core): keep a device visible when its provider throws
+63ea646 fix(providers): do not claim an arbitrary XInput slot for the ZD-S32
+e14aa5a fix(providers): scope the ZD-S32 cache to one controller and publish scan state
+237449f fix(providers): keep the ZD-S32 card when the BLE query fails
+b675718 fix(providers): require the full ZD-S32 reply frame before parsing
+f826e55 fix(providers): keep a wired pad online when the BLE link fails
+2b24f21 fix(providers): stop inventing 100% for a wired pad
+b0de57f fix(providers): keep the ZD-S32 card and filter stale replies
+3a911d2 fix(providers): mark the ZD-S32 as charging while wired
+6e7a212 feat(providers): merge ZD-S32 BLE battery into its XInput card
+e88f353 feat(providers): read ZD-S32 battery over an on-demand BLE link
+a3454e0 feat: add AULA F87 Pro 2.4G battery provider
+bf27b37 feat(providers): add Delux M700 Pro+ battery provider
+fb4c8e7 feat(providers): add Delux M700 Pro+ battery provider
+16e79a6 feat(providers): add Inphic IN9 battery provider
+f240ca1 feat(providers): add Bluetooth GATT battery provider
+dc531a6 feat(providers): add NuPhy keyboard battery provider
+6f36629 Update README.md
+LOG_EXIT=0

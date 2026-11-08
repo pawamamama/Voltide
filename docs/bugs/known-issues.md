@@ -201,8 +201,9 @@
 
 ## KI-12 — Xbox-compatible pad over Bluetooth exposes no battery to Windows
 
-- **Status:** Open — protocol verified on hardware, implementation pending
-- **Area:** `src/Providers/XInputProvider.cs`
+- **Status:** Resolved on hardware (2026-11-08); the BLE identity must stay unpaired
+- **Area:** `src/Providers/ZhidongBleProvider.cs`,
+  `src/Providers/BluetoothBatteryProvider.cs`, `src/Providers/XInputProvider.cs`
 - **Symptom:** A Bluetooth pad stays on screen as connected but shows
   "电量不可读" with no percentage.
 - **Cause:** The 致动-S 超级传奇 tested on 2026-11-04 enumerates as classic
@@ -214,10 +215,20 @@
   from the vendor service.
 - **Mitigation:** The vendor service is `0xFF00` (`0xFF01` write, `0xFF02`
   notify). Query frame `03 87 00`; reply `04 87 <percent> <sn>`, byte 3 is the
-  percentage. Verified on hardware. Implementation plan is roadmap P0:
-  connect on demand, write the query, wait for one notification, disconnect.
-  Do not keep a persistent BLE link or reuse a stale value.
-- **Related:** `docs/logs/2026-11-04-battery-accuracy.md`.
+  percentage. `ZhidongBleProvider` now connects on demand, writes one query,
+  waits for one notification and disconnects. Do not keep a persistent BLE
+  link or reuse a stale value.
+- **2026-11-08 verification:** Wireless (classic Xbox connected, `ZD-S-C3`
+  unpaired) read 74%, raw `04 87 4A 01`; pure wired read 98–100%, raw
+  `04 87 62 01` / `04 87 64 01`, `charging=true`. **Keep `ZD-S-C3` unpaired**:
+  once Windows pairs it, the OS keeps the BLE link open
+  (`System.Devices.Aep.IsConnected=true` even with no app running) and the pad
+  stops answering FF02 — subscribes and writes still report success, but no
+  notification arrives. Pair only `Xbox Wireless Controller`. Disabling the
+  Swift Pair notification stops the repeated "add ZD-S-C3" prompt without
+  affecting manual pairing of other devices.
+- **Related:** `docs/logs/2026-11-04-battery-accuracy.md`,
+  `docs/sessions/2026-11-07-zd-controller-fix/REPORT.md`.
 
 ## KI-13 — AULA status-block battery offset is inferred
 

@@ -9,6 +9,7 @@ using Voltide.Interop;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Bluetooth.Advertisement;
 using Windows.Devices.Bluetooth.GenericAttributeProfile;
+using Windows.Devices.Enumeration;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 
@@ -31,11 +32,10 @@ namespace Voltide.Providers
     /// are cached for SuccessCacheSeconds so a normal refresh loop does not keep
     /// a BLE link (or a second connection attempt) alive during gameplay.
     ///
-    /// Card identity: the same physical pad is already reported by XInputProvider.
-    /// When exactly one XInput slot is active, this provider claims that slot's
-    /// HidPath, so DeviceManager keeps one card and the BLE percentage lands on
-    /// it. With two or more pads there is no honest mapping, so it stays a
-    /// separate BLE card instead of guessing.
+    /// Card identity: this provider owns a standalone BLE card
+    /// ("ble:address") and never claims an XInput slot. XInput exposes no
+    /// device id, so the Xbox card stays with XInputProvider; the 2026-11-08
+    /// decision is to monitor only this BLE identity.
     /// </summary>
     public class ZhidongBleProvider : IDeviceProvider
     {
@@ -84,34 +84,44 @@ namespace Voltide.Providers
 
         public List<DeviceInfo> Discover(List<HidDeviceInfo> catalog)
         {
-            // catalog is a HID list; this provider talks to the BLE identity.
-            // The BLE side is not paired, so DeviceInformation never lists it;
-            // a short passive advertisement scan is the only way to learn its
-            // address. The address is then cached, so normal refreshes do not
-            // scan again.
             int slot = SingleActiveXInputSlot();
             bool zdUsb = HasZhidongUsb(catalog);
             bool wired = zdUsb || IsXInputWired(slot);
 
             List<DeviceInfo> found = new List<DeviceInfo>();
-            // Only the ZD USB collection (or a fresh advertisement scan) is
-            // evidence that the cable/slot belongs to this pad; see KnownOrScan.
-            ControllerAddress address = KnownOrScan(zdUsb);
-            if (address == null) return found;
 
+            ulong address;
+
+            // Preferred identity: the paired ZD-S-C3 entry whose FF00 service
+            // Windows already cached. Both lookups below are read-only and
+            // never open a BLE connection (probe:
+            // evidence/round3/probe-ble-identity.txt).
+            IdentityInfo paired = FindPairedIdentity();
+            if (paired != null)
+            {
+                address = paired.Address;
+            }
+            else
+            {
+                // Baseline path: a fresh advertisement scan, or the saved
+                // address while the ZD USB collection proves wired mode.
+                ControllerAddress scanned = KnownOrScan(zdUsb);
+                if (scanned == null) return found;
+                address = scanned.Address;
+            }
+
+            // 2026-11-08 user decision: in Bluetooth mode only the ZD-S-C3 BLE
+            // identity is monitored. This provider never claims the XInput
+            // slot, so the Xbox card is left entirely to XInputProvider and
+            // the 63ea646 mis-claim class of bug cannot come back.
             DeviceInfo d = new DeviceInfo();
-            d.Id = "zd-ble-" + address.Address.ToString("X12");
+            d.Id = "zd-ble-" + address.ToString("X12");
             d.Name = "致动超级传奇S";
             d.Brand = "致动";
             d.Model = "ZD-S32";
             d.ShortModel = "超级传奇S";
             d.Kind = DeviceKind.Other;
-            // Claim the XInput card only when the mapping is unambiguous: one
-            // active slot. DeviceManager keeps the first claim per HidPath, so
-            // this merges the percentage into the pad's single card.
-            d.HidPath = slot >= 0
-                ? "@xinput:" + slot
-                : "ble:" + address.Address.ToString("X12");
+            d.HidPath = "ble:" + address.ToString("X12");
             d.IsCharging = wired;
             d.ProviderName = Name;
             found.Add(d);
@@ -170,6 +180,159 @@ namespace Voltide.Providers
                 }
             }
             return found;
+        }
+
+        // ------------------------------------------------------------ identity
+
+        /// <summary>Paired ZD-S-C3 identity resolved without opening a BLE link.</summary>
+        private sealed class IdentityInfo
+        {
+            public ulong Address;
+        }
+
+        private static string _identityNote;
+
+        /// <summary>Why the last identity lookup failed, or null on success.</summary>
+        public static string IdentityNote { get { return _identityNote; } }
+
+        /// <summary>
+        /// Resolves the paired ZD-S-C3 identity from Windows caches only: the
+        /// FF00 service selector proves the vendor service and the entry name
+        /// plus the saved address prove the device. Requires the saved address,
+        /// so a first-ever session still needs the advertisement scan. Never
+        /// opens a BluetoothLEDevice.
+        /// </summary>
+        private static IdentityInfo FindPairedIdentity()
+        {
+            _identityNote = null;
+            ulong saved = SavedAddressValue();
+            if (saved == 0)
+            {
+                _identityNote = "无已保存地址";
+                return null;
+            }
+
+            try
+            {
+                DeviceInformation vendorEntry = FindVendorServiceEntry(saved);
+                if (vendorEntry == null) return null;   // note already set
+
+                IdentityInfo identity = new IdentityInfo();
+                identity.Address = saved;
+                return identity;
+            }
+            catch (Exception ex)
+            {
+                _identityNote = "身份枚举失败：" + Describe(ex);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Shared identity test for the standard BLE provider: the entry name
+        /// starts with ZD-S, its id carries the saved controller address and
+        /// Windows' FF00 service cache lists it. Read-only. A failed check
+        /// returns false with IdentityNote filled in so callers can report
+        /// the reason instead of hiding the card silently.
+        /// </summary>
+        public static bool IsZhidongVendorDevice(string name, string deviceId)
+        {
+            _identityNote = null;
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(deviceId)) return false;
+            if (name.IndexOf("ZD-S", StringComparison.OrdinalIgnoreCase) != 0) return false;
+
+            ulong saved = SavedAddressValue();
+            if (saved == 0)
+            {
+                _identityNote = "无已保存地址";
+                return false;
+            }
+            if (!IdCarriesAddress(deviceId, saved))
+            {
+                _identityNote = "地址不匹配";
+                return false;
+            }
+
+            try
+            {
+                bool completed;
+                DeviceInformationCollection hits = Await(
+                    DeviceInformation.FindAllAsync(
+                        GattDeviceService.GetDeviceSelectorFromUuid(ServiceUuid)),
+                    GattTimeoutMs, out completed);
+                if (!completed || hits == null)
+                {
+                    _identityNote = "FF00 服务枚举超时";
+                    return false;
+                }
+                if (HitsCarryAddress(hits, saved)) return true;
+                _identityNote = "FF00 服务无该地址命中";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                _identityNote = "FF00 服务枚举失败：" + Describe(ex);
+                return false;
+            }
+        }
+
+        private static DeviceInformation FindVendorServiceEntry(ulong saved)
+        {
+            bool completed;
+            DeviceInformationCollection hits = Await(
+                DeviceInformation.FindAllAsync(
+                    GattDeviceService.GetDeviceSelectorFromUuid(ServiceUuid)),
+                GattTimeoutMs, out completed);
+            if (!completed)
+            {
+                _identityNote = "FF00 服务枚举超时";
+                return null;
+            }
+            if (hits == null || hits.Count == 0)
+            {
+                _identityNote = "FF00 服务无命中";
+                return null;
+            }
+            foreach (DeviceInformation info in hits)
+            {
+                if (info == null || string.IsNullOrEmpty(info.Name)) continue;
+                if (info.Name.IndexOf("ZD-S", StringComparison.OrdinalIgnoreCase) != 0) continue;
+                if (!IdCarriesAddress(info.Id, saved)) continue;
+                return info;
+            }
+            _identityNote = "FF00 命中但名称/地址不匹配";
+            return null;
+        }
+
+        private static bool HitsCarryAddress(DeviceInformationCollection hits, ulong saved)
+        {
+            foreach (DeviceInformation info in hits)
+            {
+                if (info == null) continue;
+                if (IdCarriesAddress(info.Id, saved)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Windows writes the controller address in colon form on paired
+        /// entries and in compact form inside FF00 service ids (which also end
+        /// with a container GUID, so taking the last 12 hex chars is wrong);
+        /// stripping the separators makes one containment test cover both
+        /// shapes (probe: evidence/round3/probe-ble-identity.txt).
+        /// </summary>
+        private static bool IdCarriesAddress(string id, ulong saved)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            string normalized = id.Replace(":", "").Replace("-", "");
+            return normalized.IndexOf(saved.ToString("X12"),
+                                      StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static ulong SavedAddressValue()
+        {
+            ControllerAddress saved = LoadSavedAddress();
+            return saved == null ? 0 : saved.Address;
         }
 
         private static ControllerAddress LoadSavedAddress()

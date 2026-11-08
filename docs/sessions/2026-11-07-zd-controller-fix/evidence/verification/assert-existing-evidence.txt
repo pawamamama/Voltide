@@ -1,0 +1,4 @@
+FAIL expected exactly one 致动超级传奇S, got 0
+ASSERT_01-before-A.txt_EXIT=1
+FAIL target is not online
+ASSERT_final-A.txt_EXIT=1

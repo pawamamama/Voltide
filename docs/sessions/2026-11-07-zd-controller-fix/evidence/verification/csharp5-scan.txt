@@ -1,0 +1,4 @@
+CSHARP5_MATCHES=src/Providers/ZhidongBleProvider.cs:0
+src/Providers/BluetoothBatteryProvider.cs:0
+src/Core/DeviceManager.cs:0
+SCAN_EXIT=0

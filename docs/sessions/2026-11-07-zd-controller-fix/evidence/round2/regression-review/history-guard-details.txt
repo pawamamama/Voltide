@@ -1,0 +1,225 @@
+===== 63ea646 diff =====
+diff --git a/src/Providers/ZhidongBleProvider.cs b/src/Providers/ZhidongBleProvider.cs
+index 1cc3b7a..62f6cbd 100644
+--- a/src/Providers/ZhidongBleProvider.cs
++++ b/src/Providers/ZhidongBleProvider.cs
+@@ -90,10 +90,13 @@ namespace Voltide.Providers
+             // address. The address is then cached, so normal refreshes do not
+             // scan again.
+             int slot = SingleActiveXInputSlot();
+-            bool wired = IsWired(catalog, slot);
++            bool zdUsb = HasZhidongUsb(catalog);
++            bool wired = zdUsb || IsXInputWired(slot);
+ 
+             List<DeviceInfo> found = new List<DeviceInfo>();
+-            ControllerAddress address = KnownOrScan(wired, slot);
++            // Only the ZD USB collection (or a fresh advertisement scan) is
++            // evidence that the cable/slot belongs to this pad; see KnownOrScan.
++            ControllerAddress address = KnownOrScan(zdUsb);
+             if (address == null) return found;
+ 
+             DeviceInfo d = new DeviceInfo();
+@@ -115,7 +118,7 @@ namespace Voltide.Providers
+             return found;
+         }
+ 
+-        private ControllerAddress KnownOrScan(bool wired, int slot)
++        private ControllerAddress KnownOrScan(bool zdUsb)
+         {
+             lock (_scanLock)
+             {
+@@ -126,8 +129,10 @@ namespace Voltide.Providers
+ 
+                 // While wired the BLE side stops advertising (measured: no
+                 // packets for 12 s), so a scan cannot find it. Fall back to the
+-                // address learned during an earlier wireless session.
+-                if (wired)
++                // address learned during an earlier wireless session, but only
++                // when the ZD USB collection proves the cable is this pad's:
++                // another wired Xbox pad also makes XInput report "wired".
++                if (zdUsb)
+                 {
+                     ControllerAddress saved = LoadSavedAddress();
+                     if (saved != null)
+@@ -157,21 +162,11 @@ namespace Voltide.Providers
+                 }
+                 else
+                 {
++                    // A full scan found no ZD advertisement. Do not fall back
++                    // to the saved address just because some XInput slot is
++                    // active: that slot may belong to another pad, and claiming
++                    // it would hide that pad's own reading under this card.
+                     _scanMissAt = DateTime.Now;
+-
+-                    // The pad is connected (XInput slot alive) but the advert
+-                    // was missed. Reuse the remembered address instead of
+-                    // dropping the card until the next scan window.
+-                    if (slot >= 0)
+-                    {
+-                        ControllerAddress saved = LoadSavedAddress();
+-                        if (saved != null)
+-                        {
+-                            _known = saved;
+-                            _knownAt = DateTime.Now;
+-                            return saved;
+-                        }
+-                    }
+                 }
+             }
+             return found;
+@@ -227,30 +222,18 @@ namespace Voltide.Providers
+         /// the ZD wired HID collection (USB\VID_11C0&amp;PID_5505) and XInput
+         /// reporting BATTERY_TYPE_WIRED for the claimed slot.
+         /// </summary>
+-        private static bool IsWired(List<HidDeviceInfo> catalog, int slot)
++        private static bool HasZhidongUsb(List<HidDeviceInfo> catalog)
+         {
+             const ushort ZhiDongUsbVid = 0x11C0;
+             const ushort ZhiDongUsbPid = 0x5505;
+-            const byte BatteryTypeWired = 1;
+ 
+-            if (catalog != null)
+-            {
+-                foreach (HidDeviceInfo info in catalog)
+-                {
+-                    if (info != null &&
+-                        info.VendorId == ZhiDongUsbVid &&
+-                        info.ProductId == ZhiDongUsbPid)
+-                    {
+-                        return true;
+-                    }
+-                }
+-            }
++            if (catalog == null) return false;
+ 
+-            if (slot >= 0)
++            foreach (HidDeviceInfo info in catalog)
+             {
+-                XInputNative.BatteryInfo battery;
+-                if (XInputNative.Battery(slot, out battery) &&
+-                    battery.BatteryType == BatteryTypeWired)
++                if (info != null &&
++                    info.VendorId == ZhiDongUsbVid &&
++                    info.ProductId == ZhiDongUsbPid)
+                 {
+                     return true;
+                 }
+@@ -259,6 +242,22 @@ namespace Voltide.Providers
+             return false;
+         }
+ 
++        /// <summary>
++        /// XInput reports "wired" for the claimed slot. This is good enough for
++        /// the charge state, but not as identity evidence: another wired pad in
++        /// that slot reports exactly the same thing.
++        /// </summary>
++        private static bool IsXInputWired(int slot)
++        {
++            const byte BatteryTypeWired = 1;
++
++            if (slot < 0) return false;
++
++            XInputNative.BatteryInfo battery;
++            return XInputNative.Battery(slot, out battery) &&
++                   battery.BatteryType == BatteryTypeWired;
++        }
++
+         /// <summary>
+         /// The XInput slot this pad occupies, but only when exactly one slot is
+         /// active. XInput exposes no serial number, so with two pads there is no
+
+===== e88f353 QueryBattery/SubscribeAndQuery =====
+
+===== baseline QueryBattery/SubscribeAndQuery =====
+480-                }
+481-                else
+482-                {
+483-                    error = "服务枚举失败（" + StatusText(services) + "）";
+484-                }
+485-                Thread.Sleep(300);
+486-            }
+487-            return null;
+488-        }
+489-
+490:        private DeviceReading QueryBattery(
+491-            GattDeviceService service, bool wired, ref bool abandoned)
+492-        {
+493-            GattCharacteristic write = AwaitCharacteristic(service, WriteUuid, ref abandoned);
+494-            GattCharacteristic notify = AwaitCharacteristic(service, NotifyUuid, ref abandoned);
+495-            if (write == null || notify == null)
+496-            {
+497-                DeviceReading off = Failure("未找到 FF01/FF02 特征");
+498-                off.Sleeping = true;
+499-                return off;
+500-            }
+501-
+502-            NotifySink sink = new NotifySink();
+503-            byte sn = NextSequence();
+504-            TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs> handler =
+505-                delegate(GattCharacteristic sender, GattValueChangedEventArgs e)
+506-                {
+507-                    byte[] data = new byte[e.CharacteristicValue.Length];
+508-                    using (DataReader reader = DataReader.FromBuffer(e.CharacteristicValue))
+509-                    {
+510-                        reader.ReadBytes(data);
+511-                    }
+512-
+513-                    // Ignore unrelated frames and late replies to an older
+514-                    // request; only this query's echoed sequence is accepted.
+515-                    // The reply is always [04 87 percent sn]. A shorter frame
+516-                    // (for example the 3-byte query echo) has no sequence byte,
+517-                    // and reading its byte 2 as a percentage would invent a
+518-                    // value from the sequence counter.
+519-                    if (data.Length < 4 ||
+520-                        data[0] != BatteryReplyPrefix ||
+521-                        data[1] != BatteryCommand) return;
+522-                    if (data[3] != sn) return;
+523-                    sink.Frame = data;
+524-                };
+525-
+526-            notify.ValueChanged += handler;
+527-            try
+528-            {
+529-                return SubscribeAndQuery(notify, write, sink, sn, wired, ref abandoned);
+530-            }
+531-            finally
+532-            {
+533-                try { notify.ValueChanged -= handler; } catch { }
+534-            }
+535-        }
+536-
+537-        private DeviceReading SubscribeAndQuery(
+538-            GattCharacteristic notify, GattCharacteristic write, NotifySink sink,
+539-            byte sn, bool wired, ref bool abandoned)
+540-        {
+541-            bool subscribed;
+542-            GattCommunicationStatus sub = Await(
+543-                notify.WriteClientCharacteristicConfigurationDescriptorAsync(
+544-                    GattClientCharacteristicConfigurationDescriptorValue.Notify),
+545-                GattTimeoutMs, out subscribed);
+546-            if (!subscribed) abandoned = true;
+547-            if (sub != GattCommunicationStatus.Success)
+548-            {
+549-                return Failure("订阅 FF02 失败（" + sub + "）");
+550-            }
+551-
+552-            byte[] frame = new byte[] { 0x03, BatteryCommand, sn };
+553-            bool written;
+554-            GattCommunicationStatus writeStatus = AwaitWrite(
+555-                write.WriteValueWithResultAsync(ToBuffer(frame),
+556-                    GattWriteOption.WriteWithoutResponse),
+557-                GattTimeoutMs, out written);
+558-            if (!written) abandoned = true;
+559-            if (writeStatus != GattCommunicationStatus.Success)
+560-            {
+561-                return Failure("写入电量查询失败（" + writeStatus + "）");
+562-            }
+563-
+564-            for (int waited = 0; waited < NotifyTimeoutMs && sink.Frame == null; waited += 50)
+565-            {
+566-                Thread.Sleep(50);
+567-            }
+568-            return Parse(sink.Frame, sn, wired);
+569-        }
+570-
+SHOW_EXIT=0

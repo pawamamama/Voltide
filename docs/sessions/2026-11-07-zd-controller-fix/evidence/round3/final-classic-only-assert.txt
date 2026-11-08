@@ -1,0 +1,3 @@
+PASS C: docs/sessions/2026-11-07-zd-controller-fix/evidence/round3/final-classic-only.txt
+  cards=5 percent=74% charging=False detail=BLE 无线 raw=04 87 4A 01 error=(empty)
+ASSERT_EXIT=0

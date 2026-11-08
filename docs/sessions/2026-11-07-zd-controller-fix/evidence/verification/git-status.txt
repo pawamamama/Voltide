@@ -1,0 +1,7 @@
+## fix/battery-accuracy
+ M src/Core/DeviceManager.cs
+ M src/Providers/BluetoothBatteryProvider.cs
+ M src/Providers/ZhidongBleProvider.cs
+?? docs/sessions/2026-11-07-zd-controller-fix/
+?? run-error.txt
+STATUS_EXIT=0

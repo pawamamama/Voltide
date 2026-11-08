@@ -1,0 +1,122 @@
+
+===== 63ea646 =====
+63ea646 fix(providers): do not claim an arbitrary XInput slot for the ZD-S32
+ src/Providers/ZhidongBleProvider.cs | 73 ++++++++++++++++++-------------------
+ 1 file changed, 36 insertions(+), 37 deletions(-)
+
+--- message ---
+fix(providers): do not claim an arbitrary XInput slot for the ZD-S32
+
+Discover() assumed that any single active XInput slot belongs to the ZD
+pad. That is wrong when the user has another Xbox-compatible pad: with a
+saved ZD address in the registry and the ZD switched off, the provider
+still claimed "@xinput:N", and because it is registered before
+XInputProvider, DeviceManager dropped that pad's own card. The other pad
+then appeared as 致动超级传奇S with no usable reading.
+
+Only a ZD USB collection in the HID catalog, or a fresh advertisement
+scan, proves the cable/slot belongs to this pad. Require one of those:
+
+- the saved-address shortcut now needs the ZD USB VID/PID, not merely
+  XInput reporting type 1 (every wired Xbox pad reports that);
+- after a full 4 s scan finds no ZD advertisement, stop falling back to
+  the saved address just because a slot is live. The pad is not there.
+
+Verified on the wired ZD-S32: the card still merges into @xinput:0 and
+reads 100% (04 87 64 01). A stale in-process address can still be reused
+for up to 30 minutes; that window is unchanged and documented.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+
+
+--- ZD provider diff ---
+
+===== e14aa5a =====
+e14aa5a fix(providers): scope the ZD-S32 cache to one controller and publish scan state
+ src/Providers/ZhidongBleProvider.cs | 24 ++++++++++++++++++------
+ 1 file changed, 18 insertions(+), 6 deletions(-)
+
+--- message ---
+fix(providers): scope the ZD-S32 cache to one controller and publish scan state
+
+Two state-identity defects in the same provider:
+
+- The 60 s value cache was keyed only by the wired flag. After the user
+  replaced the controller (new BLE address) or the pad moved to another
+  XInput slot, the previous pad's percentage could be shown as the new
+  one's for up to a minute. Store the device id with the cache and
+  require a match.
+- The advertisement scan fills ControllerAddress on the watcher thread
+  and polls it from the refresh thread without publication: Found could
+  be missed (the full 4 s scan runs) or Address read stale after Found
+  flipped. Mark Found volatile and read the result under the same lock.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+
+
+--- ZD provider diff ---
+
+===== 237449f =====
+237449f fix(providers): keep the ZD-S32 card when the BLE query fails
+ src/Providers/ZhidongBleProvider.cs | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+--- message ---
+fix(providers): keep the ZD-S32 card when the BLE query fails
+
+When exactly one XInput slot is live this provider claims that slot's
+HidPath, so DeviceManager drops XInputProvider's own card. Subscribe,
+write and exception failures returned Online=false with Sleeping=false,
+which made MainForm discard the snapshot, so a transient BLE failure
+removed the connected pad's only card. Mark every such failure asleep so
+the card stays and keeps its last value; the wired override still turns
+it online when the cable is present.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+
+
+--- ZD provider diff ---
+
+===== f9a842f =====
+f9a842f fix(providers): release the ZD-S32 GATT service after each read
+ src/Providers/ZhidongBleProvider.cs | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+--- message ---
+fix(providers): release the ZD-S32 GATT service after each read
+
+ReadOnce disposed only the BluetoothLEDevice, leaving the GattDeviceService
+from FindVendorService to the GC on every refresh. Release it in the same
+finally, and follow the existing abandoned rule: a service with a WinRT
+operation still in flight is left alone because Dispose would block the
+refresh thread.
+
+Verified on the wired pad: the card still merges into @xinput:0 and reads
+100% (04 87 64 01) after the change.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+
+
+--- ZD provider diff ---
+
+===== e88f353 =====
+e88f353 feat(providers): read ZD-S32 battery over an on-demand BLE link
+ build.ps1                              |   4 +-
+ docs/logs/2026-11-04-zd-s32-battery.md |  27 ++
+ src/Core/DeviceManager.cs              |   1 +
+ src/Providers/ZhidongBleProvider.cs    | 500 +++++++++++++++++++++++++++++++++
+ 4 files changed, 531 insertions(+), 1 deletion(-)
+
+--- message ---
+feat(providers): read ZD-S32 battery over an on-demand BLE link
+
+The controller keeps its classic Xbox HID link while its BLE identity
+advertises. Add a prototype provider that scans for ZD-S, connects only
+when a reading is due, writes 03 87 sn to FF01, parses the 04 87 qe sn
+notification from FF02, then disposes the link. Results cache for 60 s.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+
+
+--- ZD provider diff ---
+SHOW_EXIT=0

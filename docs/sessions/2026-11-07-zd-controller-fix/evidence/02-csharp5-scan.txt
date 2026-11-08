@@ -1,0 +1,2 @@
+C#6+ syntax scan on changed C# files
+SCAN_EXIT=0

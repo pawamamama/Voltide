@@ -1,0 +1,5 @@
+ src/Core/DeviceManager.cs                 |   5 +-
+ src/Providers/BluetoothBatteryProvider.cs |   4 +
+ src/Providers/ZhidongBleProvider.cs       | 155 +++++++++++++++++++++++++++---
+ 3 files changed, 150 insertions(+), 14 deletions(-)
+DIFF_STAT_EXIT=0

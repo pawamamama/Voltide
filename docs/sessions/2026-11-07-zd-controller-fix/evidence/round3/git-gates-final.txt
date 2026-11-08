@@ -1,0 +1,15 @@
+## fix/battery-accuracy
+ M src/Providers/BluetoothBatteryProvider.cs
+ M src/Providers/ZhidongBleProvider.cs
+?? docs/sessions/2026-11-07-zd-controller-fix/
+?? run-error.txt
+STATUS_EXIT=0
+DIFF_CHECK_EXIT=0
+CR_AT_EOL_EXIT=0
+ src/Providers/BluetoothBatteryProvider.cs |   6 +
+ src/Providers/ZhidongBleProvider.cs       | 202 +++++++++++++++++++++++++++---
+ 2 files changed, 191 insertions(+), 17 deletions(-)
+DIFF_STAT_EXIT=0
+
+C#5 scan:
+SCAN_DONE=0

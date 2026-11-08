@@ -1,0 +1,5 @@
+e88f353 feat(providers): read ZD-S32 battery over an on-demand BLE link
+e88f353 feat(providers): read ZD-S32 battery over an on-demand BLE link
+63ea646 fix(providers): do not claim an arbitrary XInput slot for the ZD-S32
+e88f353 feat(providers): read ZD-S32 battery over an on-demand BLE link
+PICKAXE_EXIT=0

@@ -1,0 +1,11 @@
+paired completed=True
+PAIRED count=1
+PAIRED name=[Node 75 LP-1]
+PAIRED id=[BluetoothLE#BluetoothLEcc:5e:f8:d7:0d:66-c0:00:f5:fc:e1:6b]
+PAIRED isConnected=False
+FF00 selector=[System.Devices.InterfaceClassGuid:="{6E3BB679-4372-40C8-9EAA-4509DF260CD8}" AND System.DeviceInterface.Bluetooth.ServiceGuid:="{0000FF00-0000-1000-8000-00805F9B34FB}" AND System.Devices.InterfaceEnabled:=System.StructuredQueryType.Boolean#True]
+ff00 completed=True
+FF00 count=0
+USB selector=[System.Devices.InterfaceClassGuid:="{DEE824EF-729B-4A0E-9C14-B7117D33A817}" AND System.Devices.InterfaceEnabled:=System.StructuredQueryType.Boolean#True AND System.DeviceInterface.WinUsb.UsbVendorId:=4544 AND System.DeviceInterface.WinUsb.UsbProductId:=21765]
+usb completed=True count=0
+PROBE_EXIT=0

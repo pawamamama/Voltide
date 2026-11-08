@@ -1,0 +1,16 @@
+## fix/battery-accuracy
+ M docs/bugs/known-issues.md
+ M docs/logs/2026-11-04-zd-s32-battery.md
+ M src/Providers/BluetoothBatteryProvider.cs
+ M src/Providers/ZhidongBleProvider.cs
+?? docs/sessions/2026-11-07-zd-controller-fix/
+?? run-error.txt
+STATUS_EXIT=0
+DIFF_CHECK_EXIT=0
+CR_AT_EOL_EXIT=0
+ docs/bugs/known-issues.md                 |  23 +++-
+ docs/logs/2026-11-04-zd-s32-battery.md    |   8 ++
+ src/Providers/BluetoothBatteryProvider.cs |   6 +
+ src/Providers/ZhidongBleProvider.cs       | 196 +++++++++++++++++++++++++++---
+ 4 files changed, 211 insertions(+), 22 deletions(-)
+DIFF_STAT_EXIT=0

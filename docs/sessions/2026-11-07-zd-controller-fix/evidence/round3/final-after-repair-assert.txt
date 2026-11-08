@@ -1,0 +1,3 @@
+PASS C: docs/sessions/2026-11-07-zd-controller-fix/evidence/round3/final-after-repair.txt
+  cards=5 percent=91% charging=False detail=BLE 无线 raw=04 87 5B 01 error=(empty)
+ASSERT_EXIT=0

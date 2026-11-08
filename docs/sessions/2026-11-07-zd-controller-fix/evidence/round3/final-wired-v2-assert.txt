@@ -1,0 +1,3 @@
+PASS B: docs/sessions/2026-11-07-zd-controller-fix/evidence/round3/final-wired-v2.txt
+  cards=5 percent=100% charging=True detail=BLE 有线充电 raw=04 87 64 01 error=(empty)
+ASSERT_EXIT=0

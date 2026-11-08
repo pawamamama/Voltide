@@ -1,0 +1,26 @@
+== VID_11C0 devices ==
+
+Status  Class        FriendlyName                  InstanceId                                         
+------  -----        ------------                  ----------                                         
+Unknown HIDClass     USB 输入设备                      USB\VID_11C0&PID_5505&MI_01\7&246719B3&0&0001      
+Unknown Mouse        HID-compliant mouse           HID\VID_11C0&PID_5505&MI_01&COL03\8&18A68FFE&0&0002
+Unknown HIDClass     USB 输入设备                      USB\VID_11C0&PID_5505&IG_00\8&B30ADC4&0&00         
+Unknown HIDClass     HID-compliant game controller HID\VID_11C0&PID_5505&IG_00\9&3012781E&0&0000      
+Unknown HIDClass     HID-compliant game controller HID\VID_11C0&PID_5505&IG_01\9&1DED7CF5&2&0000      
+Unknown Keyboard     HID Keyboard Device           HID\VID_11C0&PID_5505&MI_01&COL01\8&18A68FFE&0&0000
+Unknown HIDClass     USB 输入设备                      USB\VID_11C0&PID_5505&IG_01\8&B30ADC4&0&01         
+Unknown XnaComposite 支持 Windows 的 XBOX 360 手柄      USB\VID_11C0&PID_5505&MI_00\7&246719B3&0&0000      
+Unknown HIDClass     符合 HID 标准的供应商定义设备             HID\VID_11C0&PID_5505&MI_01&COL02\8&18A68FFE&0&0001
+Unknown USB          USB Composite Device          USB\VID_11C0&PID_5505\328696C3                     
+
+
+
+== Bluetooth class (ZD/Xbox) ==
+
+Status FriendlyName InstanceId                                      
+------ ------------ ----------                                      
+OK     ZD-S-C3      BTHLE\DEV_A05A592CC0C3\A&399AD1C5&0&A05A592CC0C3
+
+
+
+EXIT=0

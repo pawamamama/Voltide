@@ -1,0 +1,2 @@
+FAIL expected exactly one 致动超级传奇S, got 0
+ASSERT_EXIT=1

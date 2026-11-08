@@ -1,0 +1,11 @@
+Compiling GUI (34 files)...
+error CS0016: 未能写入输出文件“d:\claudework\Voltide\Voltide.exe”--“另一个程序正在使用此文件，进程无法访问。 ”
+GUI compile failed
+At D:\claudework\Voltide\build.ps1:95 char:28
++ if ($LASTEXITCODE -ne 0) { throw "GUI compile failed" }
++                            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (GUI compile failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : GUI compile failed
+ 
+
+EXIT=1

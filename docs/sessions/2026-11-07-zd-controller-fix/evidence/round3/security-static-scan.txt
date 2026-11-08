@@ -1,0 +1,18 @@
+== hardcoded address in src ==
+
+== debug/network/credential patterns ==
+
+== bare catch blocks in changed files ==
+src/Providers/ZhidongBleProvider.cs:363:            catch
+src/Providers/ZhidongBleProvider.cs:378:            catch
+src/Providers/ZhidongBleProvider.cs:477:                try { watcher.Stop(); } catch { }
+src/Providers/ZhidongBleProvider.cs:478:                try { watcher.Received -= handler; } catch { }
+src/Providers/ZhidongBleProvider.cs:597:                    try { service.Dispose(); } catch { }
+src/Providers/ZhidongBleProvider.cs:697:                try { notify.ValueChanged -= handler; } catch { }
+src/Providers/ZhidongBleProvider.cs:745:                try { bt.Dispose(); } catch { }
+src/Providers/ZhidongBleProvider.cs:750:                try { bt.Dispose(); } catch { }
+src/Providers/ZhidongBleProvider.cs:947:            catch { return ex.GetType().Name; }
+src/Providers/BluetoothBatteryProvider.cs:198:                    catch { }
+src/Providers/BluetoothBatteryProvider.cs:507:                    catch { }
+
+SCAN_EXIT=0

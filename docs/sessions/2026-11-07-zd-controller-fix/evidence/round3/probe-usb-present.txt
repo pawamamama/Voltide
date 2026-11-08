@@ -1,0 +1,20 @@
+== VID_11C0 present-only ==
+(none present)
+== VID_11C0 all with problem codes ==
+
+Status          Problem InstanceId                                         
+------          ------- ----------                                         
+Unknown CM_PROB_PHANTOM USB\VID_11C0&PID_5505&MI_01\7&246719B3&0&0001      
+Unknown CM_PROB_PHANTOM HID\VID_11C0&PID_5505&MI_01&COL03\8&18A68FFE&0&0002
+Unknown CM_PROB_PHANTOM USB\VID_11C0&PID_5505&IG_00\8&B30ADC4&0&00         
+Unknown CM_PROB_PHANTOM HID\VID_11C0&PID_5505&IG_00\9&3012781E&0&0000      
+Unknown CM_PROB_PHANTOM HID\VID_11C0&PID_5505&IG_01\9&1DED7CF5&2&0000      
+Unknown CM_PROB_PHANTOM HID\VID_11C0&PID_5505&MI_01&COL01\8&18A68FFE&0&0000
+Unknown CM_PROB_PHANTOM USB\VID_11C0&PID_5505&IG_01\8&B30ADC4&0&01         
+Unknown CM_PROB_PHANTOM USB\VID_11C0&PID_5505&MI_00\7&246719B3&0&0000      
+Unknown CM_PROB_PHANTOM HID\VID_11C0&PID_5505&MI_01&COL02\8&18A68FFE&0&0001
+Unknown CM_PROB_PHANTOM USB\VID_11C0&PID_5505\328696C3                     
+
+
+
+EXIT=0

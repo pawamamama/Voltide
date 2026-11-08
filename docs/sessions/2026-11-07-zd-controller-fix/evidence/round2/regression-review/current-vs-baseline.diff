@@ -1,0 +1,233 @@
+diff --git a/src/Core/DeviceManager.cs b/src/Core/DeviceManager.cs
+index eefbe11..5216a2e 100644
+--- a/src/Core/DeviceManager.cs
++++ b/src/Core/DeviceManager.cs
+@@ -36,8 +36,11 @@ namespace Voltide.Core
+             _providers.Add(new AsusHeadsetProvider());
+             _providers.Add(new TaiduProvider());
+             _providers.Add(new NuphyProvider());
+-            _providers.Add(new BluetoothBatteryProvider());
++            // Claim the ZD pad's single XInput slot before XInputProvider sees
++            // it. Standard BLE still discovers all other paired devices; the
++            // ZD vendor identity is excluded inside BluetoothBatteryProvider.
+             _providers.Add(new ZhidongBleProvider());
++            _providers.Add(new BluetoothBatteryProvider());
+             _providers.Add(new ImecooProvider());
+             _providers.Add(new InphicProvider());
+             _providers.Add(new DeluxProvider());
+diff --git a/src/Providers/BluetoothBatteryProvider.cs b/src/Providers/BluetoothBatteryProvider.cs
+index 33692cf..b488040 100644
+--- a/src/Providers/BluetoothBatteryProvider.cs
++++ b/src/Providers/BluetoothBatteryProvider.cs
+@@ -86,6 +86,10 @@ namespace Voltide.Providers
+             foreach (DeviceInformation info in paired)
+             {
+                 if (info == null || string.IsNullOrEmpty(info.Name)) continue;
++                // ZD-S-C3 has FF00, not 0x180F. Its private battery card is
++                // produced by ZhidongBleProvider; keep this strict identity
++                // test so every other paired BLE device still gets a card.
++                if (ZhidongBleProvider.IsZhidongVendorDevice(info.Name, info.Id)) continue;
+ 
+                 DeviceInfo d = new DeviceInfo();
+                 d.Id = "bt-" + AddressKey(info.Id);
+diff --git a/src/Providers/ZhidongBleProvider.cs b/src/Providers/ZhidongBleProvider.cs
+index 275b102..9e3d508 100644
+--- a/src/Providers/ZhidongBleProvider.cs
++++ b/src/Providers/ZhidongBleProvider.cs
+@@ -9,6 +9,7 @@ using Voltide.Interop;
+ using Windows.Devices.Bluetooth;
+ using Windows.Devices.Bluetooth.Advertisement;
+ using Windows.Devices.Bluetooth.GenericAttributeProfile;
++using Windows.Devices.Enumeration;
+ using Windows.Foundation;
+ using Windows.Storage.Streams;
+ 
+@@ -84,19 +85,17 @@ namespace Voltide.Providers
+ 
+         public List<DeviceInfo> Discover(List<HidDeviceInfo> catalog)
+         {
+-            // catalog is a HID list; this provider talks to the BLE identity.
+-            // The BLE side is not paired, so DeviceInformation never lists it;
+-            // a short passive advertisement scan is the only way to learn its
+-            // address. The address is then cached, so normal refreshes do not
+-            // scan again.
+             int slot = SingleActiveXInputSlot();
+             bool zdUsb = HasZhidongUsb(catalog);
+             bool wired = zdUsb || IsXInputWired(slot);
+ 
+             List<DeviceInfo> found = new List<DeviceInfo>();
+-            // Only the ZD USB collection (or a fresh advertisement scan) is
+-            // evidence that the cable/slot belongs to this pad; see KnownOrScan.
+-            ControllerAddress address = KnownOrScan(zdUsb);
++            // A paired ZD-S-C3 with the vendor service is stronger evidence than
++            // an advertisement scan: Windows keeps the PnP identity and cached
++            // GATT service list even while the BLE link is idle. Pair that with
++            // the address learned in an earlier wireless session so a cold
++            // start in Bluetooth mode does not depend on a fresh broadcast.
++            ControllerAddress address = KnownOrPairedIdentity(zdUsb);
+             if (address == null) return found;
+ 
+             DeviceInfo d = new DeviceInfo();
+@@ -118,7 +117,7 @@ namespace Voltide.Providers
+             return found;
+         }
+ 
+-        private ControllerAddress KnownOrScan(bool zdUsb)
++        private ControllerAddress KnownOrPairedIdentity(bool zdUsb)
+         {
+             lock (_scanLock)
+             {
+@@ -127,11 +126,19 @@ namespace Voltide.Providers
+                     return _known;
+                 }
+ 
++                ControllerAddress paired = FindPairedIdentity();
++                if (paired != null)
++                {
++                    _known = paired;
++                    _knownAt = DateTime.Now;
++                    SaveAddress(paired.Address);
++                    return paired;
++                }
++
+                 // While wired the BLE side stops advertising (measured: no
+-                // packets for 12 s), so a scan cannot find it. Fall back to the
+-                // address learned during an earlier wireless session, but only
+-                // when the ZD USB collection proves the cable is this pad's:
+-                // another wired Xbox pad also makes XInput report "wired".
++                // packets for 12 s). The saved address is safe only when the
++                // ZD USB collection proves the cable is this pad's: another
++                // wired Xbox pad also makes XInput report "wired".
+                 if (zdUsb)
+                 {
+                     ControllerAddress saved = LoadSavedAddress();
+@@ -172,6 +179,128 @@ namespace Voltide.Providers
+             return found;
+         }
+ 
++        /// <summary>
++        /// True only for the paired ZD-S-C3 identity: its name starts with
++        /// ZD-S, its id ends with the saved controller address, and its cached
++        /// service list contains FF00. The standard BLE battery provider uses
++        /// this exact test to leave the vendor card to this provider; Node 75
++        /// and other paired BLE devices keep their own cards.
++        /// </summary>
++        public static bool IsZhidongVendorDevice(string name, string deviceId)
++        {
++            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(deviceId)) return false;
++            if (name.IndexOf("ZD-S", StringComparison.OrdinalIgnoreCase) != 0) return false;
++
++            ulong saved = SavedAddressValue();
++            if (saved == 0) return false;
++
++            ulong endpointAddress;
++            if (!TryParseAddressFromId(deviceId, out endpointAddress)) return false;
++            if (endpointAddress != saved) return false;
++
++            return HasVendorService(deviceId);
++        }
++
++        private static ControllerAddress FindPairedIdentity()
++        {
++            ulong saved = SavedAddressValue();
++            if (saved == 0) return null;
++
++            try
++            {
++                bool completed;
++                DeviceInformationCollection paired = Await(
++                    DeviceInformation.FindAllAsync(
++                        BluetoothLEDevice.GetDeviceSelectorFromPairingState(true)),
++                    GattTimeoutMs, out completed);
++                if (!completed || paired == null) return null;
++
++                foreach (DeviceInformation info in paired)
++                {
++                    if (info == null || !IsZhidongVendorDevice(info.Name, info.Id)) continue;
++
++                    ControllerAddress address = new ControllerAddress();
++                    address.Address = saved;
++                    address.Name = info.Name;
++                    address.Found = true;
++                    return address;
++                }
++            }
++            catch
++            {
++                return null;
++            }
++            return null;
++        }
++
++        private static bool HasVendorService(string deviceId)
++        {
++            BluetoothLEDevice bt = null;
++            GattDeviceService vendor = null;
++            bool abandoned = false;
++            try
++            {
++                bool opened;
++                bt = Await(BluetoothLEDevice.FromIdAsync(deviceId),
++                           OpenTimeoutMs, out opened);
++                if (!opened || bt == null) return false;
++
++                GattDeviceServicesResult services = Await(
++                    bt.GetGattServicesForUuidAsync(ServiceUuid, BluetoothCacheMode.Cached),
++                    GattTimeoutMs, out opened);
++                if (!opened) abandoned = true;
++                if (services == null ||
++                    services.Status != GattCommunicationStatus.Success ||
++                    services.Services == null)
++                {
++                    return false;
++                }
++
++                foreach (GattDeviceService service in services.Services)
++                {
++                    if (service.Uuid == ServiceUuid)
++                    {
++                        vendor = service;
++                        return true;
++                    }
++                }
++                return false;
++            }
++            catch
++            {
++                return false;
++            }
++            finally
++            {
++                if (vendor != null)
++                {
++                    try { vendor.Dispose(); } catch { }
++                }
++                if (bt != null && !abandoned)
++                {
++                    try { bt.Dispose(); } catch { }
++                }
++            }
++        }
++
++        private static ulong SavedAddressValue()
++        {
++            ControllerAddress saved = LoadSavedAddress();
++            return saved == null ? 0 : saved.Address;
++        }
++
++        private static bool TryParseAddressFromId(string id, out ulong address)
++        {
++            address = 0;
++            if (string.IsNullOrEmpty(id)) return false;
++
++            string text = id.Replace(":", "").Replace("-", "");
++            if (text.Length < 12) return false;
++            text = text.Substring(text.Length - 12);
++            return ulong.TryParse(text, NumberStyles.HexNumber,
++                                  CultureInfo.InvariantCulture, out address);
++        }
++
+         private static ControllerAddress LoadSavedAddress()
+         {
+             try
+DIFF_EXIT=0

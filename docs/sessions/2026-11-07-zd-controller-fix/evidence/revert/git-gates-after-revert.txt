@@ -1,0 +1,7 @@
+DIFF_CHECK_EXIT=0
+CR_AT_EOL_EXIT=0
+DIFF_STAT_EXIT=0
+## fix/battery-accuracy
+?? docs/sessions/2026-11-07-zd-controller-fix/
+?? run-error.txt
+STATUS_EXIT=0
