@@ -1,0 +1,16 @@
+== branch ==
+## main...origin/main [ahead 89]
+?? docs/sessions/2026-11-07-zd-controller-fix/evidence/round3/post-merge-build.txt
+?? run-error.txt
+== merge base check ==
+9ea20bb
+== build ==
+Compiling GUI (34 files)...
+Compiling console test build...
+
+GUI  -> D:\claudework\Voltide\Voltide.exe  (161,280 bytes)
+Test -> D:\claudework\Voltide\Voltide-Test.exe  (161,280 bytes)
+BUILD_EXIT=0
+== gates ==
+DIFF_CHECK_EXIT=0
+CR_AT_EOL_EXIT=0
