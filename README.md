@@ -86,6 +86,7 @@
 | LEADJOY | Saber Plus | `4131:3519` | 0xFF80 厂商集合 |
 | FLYDIGI 飞智 | Vader 5 Pro | `37D7:2401` | 0xFF80 厂商集合 |
 | ZOWIE | EC2-DW | `04A5:800A` / `04A5:800D` | 64 字节 Feature |
+| NuPhy | Node 75（三模） | VID `19F5`：`1030`（有线）/ `2620`（2.4G dongle）/ `A011`（NuPhy 共用有线 PID） | 65 字节配置通道；电量只走蓝牙 GATT |
 | 蓝牙 BLE | 任何支持标准电池服务（0x180F / 0x2A19）的已配对蓝牙外设 | BLE GATT | 通用电池服务 |
 
 > **致谢**
@@ -221,6 +222,9 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Target dist
 - **蓝牙适配器仅枚举 BLE 设备**：经典蓝牙（Classic Bluetooth）外设不在枚举范围内。
 - 标准电池服务不提供充电位，因此蓝牙设备的充电状态不可知（`ChargingKnown = false`），卡片不会显示「充电中」。
 - 蓝牙设备休眠时不会展示 Windows 缓存的历史电量，只保留最后一次实测读数；缓存值不会伪装成当前值。
+- **NuPhy Node 75 的电量只从蓝牙通道读取**（蓝牙 GATT `0x180F / 0x2A19`）。它的 HID 配置通道（65 字节帧，命令 `0x04` / `0x05`）在其它 NuPhy 机型上电量位于「模式块 `mode * 64 + 32`」，但该布局**未在 Node 75 上验证**，因此 Node 75 的 HID 通道（有线 / 2.4G）完全不采信该字节：无论返回空值还是非零值，卡片都只显示连接状态与「电量不可读（该通道未验证）」，`percent` 为空，原始回复仅写入诊断字段。只有已验证布局的 Air / Halo / Field75 / WH80 机型才从该偏移读取百分比。
+- Node 75 的 HID 通道没有充电位：插入线缆时卡片按「线缆在场」推断 `charging = true`、`chargingKnown = false`，不代表固件确认了充电状态。
+- 同一把 Node 75 的蓝牙 / 2.4G / 有线通道在 `DeviceManager` 内合并为一张卡（`Id` 固定为 `nuphy-node75`，标题固定为 `NuPhy` / `Node 75`），三种传输切换时卡片不会跳动；蓝牙在线时优先采用蓝牙读数，蓝牙休眠时保留灰显卡片，不会把卡片删掉。
 
 ## 许可
 
