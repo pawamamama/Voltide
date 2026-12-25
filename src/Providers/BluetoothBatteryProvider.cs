@@ -87,6 +87,12 @@ namespace Voltide.Providers
             foreach (DeviceInformation info in paired)
             {
                 if (info == null || string.IsNullOrEmpty(info.Name)) continue;
+                // ZD-S-C3 exposes the vendor FF00 service, not 0x180F; its card
+                // belongs to ZhidongBleProvider. The test is strictly
+                // name + saved address + FF00 service cache. A failed check
+                // keeps this card visible with its own 0x180F error instead
+                // of hiding it.
+                if (ZhidongBleProvider.IsZhidongVendorDevice(info.Name, info.Id)) continue;
 
                 DeviceInfo d = new DeviceInfo();
                 d.Id = "bt-" + AddressKey(info.Id);

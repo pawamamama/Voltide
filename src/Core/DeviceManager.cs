@@ -68,6 +68,7 @@ namespace Voltide.Core
             _providers.Add(new HeadsetProvider());
 #if !NO_BLE
             _providers.Add(new BluetoothBatteryProvider());
+            _providers.Add(new ZhidongBleProvider());
 #endif
         }
 

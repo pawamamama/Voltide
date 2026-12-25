@@ -87,6 +87,7 @@
 | FLYDIGI 飞智 | Vader 5 Pro | `37D7:2401` | 0xFF80 厂商集合 |
 | ZOWIE | EC2-DW | `04A5:800A` / `04A5:800D` | 64 字节 Feature |
 | 蓝牙 BLE | 任何支持标准电池服务（0x180F / 0x2A19）的已配对蓝牙外设 | BLE GATT | 通用电池服务 |
+| 致动 ZhiDong | ZD-S32（BLE 身份 ZD-S-C3） | BLE GATT FF00/FF01/FF02 | 厂商私有查询 `03 87 sn` / 回复 `04 87 percent sn` |
 
 > **致谢**
 >
@@ -221,6 +222,10 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Target dist
 - **蓝牙适配器仅枚举 BLE 设备**：经典蓝牙（Classic Bluetooth）外设不在枚举范围内。
 - 标准电池服务不提供充电位，因此蓝牙设备的充电状态不可知（`ChargingKnown = false`），卡片不会显示「充电中」。
 - 蓝牙设备休眠时不会展示 Windows 缓存的历史电量，只保留最后一次实测读数；缓存值不会伪装成当前值。
+- **致动 ZD-S32 只监控 `ZD-S-C3` 这个 BLE 身份**：同一手柄在 Windows 里以经典蓝牙出现的 `Xbox Wireless Controller` 条目仍由 XInput 适配器按四档读取，两个条目互不合并。名称必须**完全等于** `ZD-S-C3`（不按 `ZD-S` 前缀匹配），广播帧若携带其他服务集合则忽略；保存的 BLE 地址只在收到真实电量回复后才写入，未验证的广播不会覆盖已保存地址。
+- **不要在 Windows 里配对 `ZD-S-C3`**（只配对 `Xbox Wireless Controller`）：Windows 一旦持有这条 BLE 链路，手柄就不再发送电量通知，卡片会读不到数。
+- ZD-S32 的充电状态由线缆推断（USB 厂商集合或 XInput 报告有线），BLE 回复帧本身没有充电位，因此 `ChargingKnown = false`。
+- ZD-S32 读取失败时显示上一次实测值，并在详情里标注「缓存 + 时刻」；该值不代表当前电量，超过 10 分钟未再实测则不再显示。缓存期间每 15 秒重试一次读取。
 
 ## 许可
 
